@@ -181,7 +181,7 @@ function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiC
 /* Undo or Redo of a kept building: with the building gone from the plan, the panel has nothing to say */
 function wholeBack(){if(WHOLE.done&&WHOLE.kept&&!S.design&&!AI.pending){wholeHide();/* and the plan is seen whole again, as after Undo of its preview */if(is3D)setView('2d');discSet('')}}
 /* Accept and Undo of the whole building: the panel says which, and after Undo there is nothing left to say */
-{const a=aiAccept,r=aiReject;aiAccept=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;a.apply(this,arguments);if(mine){WHOLE.pend=null;WHOLE.kept=true;if(WHOLE.done)wholeUI();toast('Kept. '+wholeWhere())}};
+{const a=aiAccept,r=aiReject;aiAccept=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;a.apply(this,arguments);if(mine){WHOLE.pend=null;WHOLE.kept=true;wholeMark();if(WHOLE.done)wholeUI();toast('Kept. '+wholeWhere())}};
   aiReject=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;r.apply(this,arguments);if(mine){WHOLE.pend=null;wholeHide();if(is3D)setView('2d');discSet('')}}}
 /* the next steps offered after Accept (579): with the whole building drawn, its drawings and its card in place of the hand-over to the team; with rooms only, the whole building */
 {const base=wordsNext;wordsNext=function(){const out=base.apply(this,arguments),m=AI.log.slice().reverse().find(x=>x.next&&x.act);if(!m)return out;let runs=false;try{runs=dsEach(L=>L.some(svcRun)).some(Boolean)}catch(e){}

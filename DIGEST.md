@@ -2,6 +2,16 @@
 
 Newest first. One entry per unattended run.
 
+## 31 Dec 2026, afternoon (Singapore), 6.1.1 second part on the preview
+
+**In one line:** three more looks at 6.1.1 are mended and merged to main for the owner to try. Not live.
+
+- Bug list for the owner: 155 faults with their fixes. 134 fixed, 7 partly, 14 left with the reason. 11 of the fixed ones were made by the mends and caught by the last look.
+- Full test on fd498f1 on this machine: 16 of 18 groups whole. The speed check on 40 floors is over its limit (9.4 against 9, alone), as it was in the full tests of 6.1.0. The reference picture of Walk differs because "Exit walk" comes first in its bar now, on purpose; the new picture waits for the owner's OK.
+- GitHub did not test it (owner's rule until 1 January 2027).
+- No real AI service was called and nothing was spent.
+- Decisions open: 1 (RP1, a daily limit on replies inside a design job of the built-in Claude).
+
 ## 31 Dec 2026, morning (Singapore), 6.1.1 audited, mended and on the preview
 
 **In one line:** the audit of 6.1.0 is done, its faults are mended without any new feature, and 6.1.1 is merged to main for the owner to try. Not live.

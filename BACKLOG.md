@@ -22,7 +22,15 @@ No new features until 6.1.0 is live. Only: joining what is built, mending faults
   - Linked AI: long names of AIs are cut; classrooms given with a size; `left` and `right` of a road read one angle in degrees as radians (584-ai-connector-exact.js).
   - Words the assistant did not use are shown, not understood ("offices above a cafe").
   - Plans, found by the second and third looks: a dining hall can take fewer seats than asked (18 of 30), and says so; the two exits of a barracks on a plot 24 m wide stand 17.4 m apart where 18.4 m is asked for, and Review says so; in a training centre on a narrow plot two corridors lead out only through a classroom, by a door that swings into its back tables; on a turned plot a supply duct crosses a return duct (2 places, as in 6.1.0).
-  - Words: "each bunk room sleeps 12" is read as 12 people in the whole building (as in 6.1.0); "25 staff" in a school is listed as not to be checked.
+  - Words: "remove all meeting rooms but one" and "remove the last meeting room" take all of them; "add a huddle room on every floor" cuts the meeting rooms to 2; "8 beds in each room" typed after a barracks is drawn makes rooms called "Beds in each room"; "one bunk room sleeps 12" typed at the card makes a building for 12; "4 dormitories for 20" can mean either; "a hotel for 100 guests and 30 staff" is told as not used.
+  - Plans, found by the test of the preview (31 Dec 2026), as in 6.1.0: long thin rooms in a clinic; a school on a turned plot keeps 2 duct clashes; adding one room in words can make the floor up to a quarter larger, and says so.
+  - A site of several blocks: a snapshot keeps where the blocks stand and not their floors. The app says so now; holding them changes the saved plan.
+  - Walk in a window 1100 wide: check the last button of its bar with Details open.
+  - Files: a second plan opened while the browser has no room at all is not there at the next start.
+  - Barracks for 400 with its structure drawn: a lounge and then a floor added in words split the dining hall in two and leave 168 of 200 seats. The reply, the brief and the review say so.
+  - Adding a room in words can push out another one (a lounge took the kitchen of a barracks for 200, with its structure drawn; a second dining hall took one dormitory). The reply says so.
+  - "Add 2 more meeting rooms and a pantry on each floor": the two rooms are read as two on each floor.
+  - Move with SketchUp keys: Ctrl+S before the second click saves the copy in hand.
   - Built-in AI: a reply within a design job is not counted as a new design. Each job stops at its own money limit, so nothing runs without one.
 
 ## First: the AI consultants (owner, 25 Dec 2026: "ai consultants are the most impt part of the app now"; offices and military buildings first)

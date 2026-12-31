@@ -7,6 +7,7 @@ function walkerSVG(a){const r=Math.max(260,fs(10));
   return `<ellipse class="walk-body" cx="${a[0]}" cy="${a[1]+r*0.5}" rx="${r*1.2}" ry="${r*1.65}"/><circle class="walk-head" cx="${a[0]}" cy="${a[1]-r*1.1}" r="${r}"/>`}
 function walkPickStart(){if(WALK.on)return;if(!S.objs.length&&!roofMode){toast('Draw a room first, then walk through it');return}if(roofMode)exitRoof();if(is3D)set3D(false);calib=null;detBox=false;underMove=false;setTool('select');walkPick=true;svg.style.cursor='crosshair';updateHint();render();toast((TOUCH?'Tap where you want to stand. Drag to face a direction.':'Click where you want to stand. Drag to face a direction.'))}
 /* leaving the stand-here pick (Esc, the Walk button again, another plan tab) gives the plan back the cursor of the tool in use */
+/* another view or tool chosen while Walk asks where to stand gives the walk up: the question stayed, and the next click on the plan walked off */function walkPickOff(){if(!walkPick)return;walkPickEnd();const t=$('#toast');if(t&&/where you want to stand/.test(t.textContent))t.hidden=true;updateHint();escSync()}
 function walkPickEnd(){walkPick=false;hoverWalk=null;svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair')}
 function walkStart(opt){
   /* the first Walk of a session, before any 3D view: the 3D library is still to load, so the walk starts when it is there (the spot was lost, and the 3D view opened instead; found 25 Dec 2026) */

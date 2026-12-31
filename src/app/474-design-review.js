@@ -53,6 +53,12 @@ function drvAiPass(c){if(roofMode)throw new Error('pass works on a floor, not on
   const k=[A.id,B.id].sort().join('|'),L=svcClashFresh();if(!L.some(x=>[x.a,x.b].sort().join('|')===k))return'pass: '+A.id+' and '+B.id+' do not clash, nothing to do';
   const only=new Set([A.id,B.id]);only.pair=k;const R=svcOffsetDo(only,svcAiBend(c.bend));if(!R.moved.length)throw new Error((R.left[0]&&R.left[0].why)||'they do not cross as two straight runs, so neither can dip');
   return'pass: '+R.moved[0].txt+', id '+R.moved[0].id}
+/* would that dip be taken? Tried on a copy of the floor in S.objs, with the clashes and the reasons on the rows put back, and kept beside the floor's list of clashes: a cure that is refused is not offered
+   (31 Dec 2026). The first few of a review are tried, the others are offered as they were. Gives why not, or '' */
+const DRV_TRY=6,drvPassWhys=new WeakMap();
+function drvPassNo(C,list,a,b){const k=[a,b].sort().join('|');let M=drvPassWhys.get(list);if(!M)drvPassWhys.set(list,M=new Map());if(M.has(k))return M.get(k);if((C.tried=(C.tried||0)+1)>DRV_TRY)return'';
+  const keep={o:S.objs,act:svcCC.act,key:svcCC.actKey,sd:svcClashDirty,cd:clashDirty,why:svcOffWhy};let w='';try{S.objs=clone(S.objs);const only=new Set([a,b]);only.pair=k;const R=svcOffsetDo(only);if(!R.moved.length)w=(R.left[0]&&R.left[0].why)||''}catch(e){console.error('review pass',e)}
+  finally{S.objs=keep.o;svcCC.act=keep.act;svcCC.actKey=keep.key;svcClashDirty=keep.sd;clashDirty=keep.cd;svcOffWhy=keep.why;svcNC.key=''}M.set(k,w);return w}
 /* ================= the checks ================= */
 /* run ends with the same size, ends and level: a second copy of a run, safe to delete when nothing hangs on it */
 function drvCopy(F,A,B){if(!A||!B||!svcPiece(A)||!svcPiece(B)||A.sys!==B.sys||A.w!==B.w||A.h!==B.h||(+A.fall||0)!==(+B.fall||0))return null;const eq=(p,q)=>Math.abs(p[0]-q[0])<1&&Math.abs(p[1]-q[1])<1,a=A.pts,b=B.pts;
@@ -74,9 +80,9 @@ REVIEW_CHECKS.push(
   const g={o:A},x={sev:'must',at:[c.x,c.y],text:c.txt};
   if(c.kind==='svc'){Object.assign(g,drvMover(A,B));const go={do:'go_floor',floor:F.name};
     if(svcPiece(A)&&svcPiece(B)&&svcFam(svcSys(A))===svcFam(svcSys(B))&&/ drawn over /.test(c.txt)){const q=drvCopy(F,A,B);if(q){x.fix={cmds:[go,{do:'delete',ids:[q.id]}]};x.how='Deletes the second copy'}}
-    else if(g.h&&svcPiece(A)&&svcPiece(B)){let X=false;try{X=svcCrossings(A).some(q=>q.B.o.id===B.id)}catch(e){}if(X){x.fix={cmds:[go,{do:'pass',id:g.o.id,other:g.h.id}]};x.how=`The ${svcShort(g.o).toLowerCase()} dips under or over`}}
-    if(g.why)x.text+='. '+g.why;else if(g.h&&!x.fix&&!/ drawn over /.test(c.txt)&&svcPiece(A)&&svcPiece(B))x.text+=`. The ${svcShort(g.o).toLowerCase()} gives way: move it, or change its level`;
-    const w=svcOffWhy.get([c.a,c.b].sort().join('|'));if(w&&x.fix)x.text+='. '+w}
+    else if(g.h&&svcPiece(A)&&svcPiece(B)){let X=false;try{X=svcCrossings(A).some(q=>q.B.o.id===B.id)}catch(e){}if(X){const no=drvPassNo(C,f.list,A.id,B.id);if(no)x.text+=`. ${no} Move one of them by hand, or set its level`;else{x.fix={cmds:[go,{do:'pass',id:g.o.id,other:g.h.id}]};x.how=`The ${svcShort(g.o).toLowerCase()} dips under or over`}x.no=no}}
+    if(g.why)x.text+='. '+g.why;else if(g.h&&!x.fix&&!x.no&&!/ drawn over /.test(c.txt)&&svcPiece(A)&&svcPiece(B))x.text+=`. The ${svcShort(g.o).toLowerCase()} gives way: move it, or change its level`;
+    const w=svcOffWhy.get([c.a,c.b].sort().join('|'));if(w&&x.fix)x.text+='. '+w;delete x.no}
   x.disc=drvSysDisc(g.o||A);out.push(drvIssue(C,F,'clash-'+c.kind,[c.a,c.b],x))}))});return out}},
 /* services that hang under the ceiling of a room that has one (453-services-clash.js). An open room has none */
 {id:'underceil',disc:'mech',run(C){const out=[];svcClashAll().forEach(f=>{const F=C.byLid.get(f.lid);if(F)f.under.forEach(u=>out.push(drvIssue(C,F,'under-ceiling-'+u.sys,[u.room],{disc:drvSysDisc(F.by.get(u.ids[0])),sev:'should',at:[u.x,u.y],text:`${svcUnderSay(u)}: ${SVC_UNDER_DO}`})))});return out}},

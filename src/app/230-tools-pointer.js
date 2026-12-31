@@ -29,7 +29,7 @@ function lineBack(){if(typed)typed='';else{const p=polyPts.pop();lineGone.push([
 function lineAgain(){if(lineFirst())polyPts=[];const g=lineGone.pop();if(!g||g[0]!==polyPts.length||g[1]!==polyPts.at(-1)){lineGone=[];return toast('Nothing to redo on this line')}polyPts.push(g[2]);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}
 /* another tool, another floor: what is drawn so far is kept, as in SketchUp (26 Dec 2026: Space or a tool button dropped every corner without a word). Esc is the key that drops it */
 function lineKeep(){if(!lineOn()||polyPts.length<(polyTool()&&tool!=='paved'?2:3))return;finishPoly(false)}
-function setTool(t){if(drag&&drag.m==='swall'){const g=drag;drag=null;swEnd(g)}if(t!==tool&&!d3ClickPoly(t))lineKeep();detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCancelAll();
+function setTool(t){walkPickOff();if(drag&&drag.m==='swall'){const g=drag;drag=null;swEnd(g)}if(t!==tool&&!d3ClickPoly(t))lineKeep();detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCancelAll();
   if(is3D&&DRAW2D.includes(t)&&!DRAW3D.includes(t))set3D(false);
   if(t!=='place'){placeLib=null;$$('.lib-row.on').forEach(b=>b.classList.remove('on'));if(typeof ghost3D==='function')ghost3D(null)}
   $$('.lib-row[data-ltool]').forEach(b=>b.classList.toggle('on',b.dataset.ltool===t));
@@ -161,7 +161,7 @@ svg.addEventListener('pointerdown',ev=>{
   const ps=pointSnap(w,{alt:ev.altKey}).p;
   switch(tool){
     case 'place':{if(!placeLib)return;if(placeLib.missing)return toast('This set uses items that are not in the library.');const gh=ghostAt(w,ev.altKey);
-      if(libWall(placeLib)){addObjs(gh.objs,false);return}
+      if(libWall(placeLib)){addObjs(gh.objs,null);return}
       /* press and drag to lay out a row or a grid of copies; a plain click places one */
       drag={m:'arr',gh,a:w,b:w,sx:ev.clientX,sy:ev.clientY,moved:false};drawOverlay();return}
     case 'room':case 'shape-rect':case 'shape-round':case 'shape-L':drag={m:'rect',a:ps,b:ps};return;
@@ -362,7 +362,7 @@ svg.addEventListener('pointerup',ev=>{
   /* Alt-click on a point (no drag) removes it */
   if(d.m==='vertex'&&d.alt&&!d.moved){const o=d.o,i=d.i,min=(o.t==='room'||o.closed)?3:2;if(o.pts.length<=min){toast(`A ${o.t==='room'?'room':'line'} needs at least ${min} points`);render();return}
     o.pts.splice(i,1);if(Array.isArray(o.bulge)){o.bulge.splice(i,1);if(i>0)o.bulge[i-1]=0}markDirty();clashDirty=true;render();renderInspector();return}
-  if(d.m==='arr'){/* a row of car park lots leaves out the ones that stand on something (492-lots.js) */const LC=d.moved?lotClear(arrCopies(d).flat()):{keep:d.gh.objs,lost:[]};if(LC.keep.length)addObjs(LC.keep,false);if(d.moved)toast(`Placed ${LC.lost.length?LC.keep.length:arrCopies(d).length} × ${placeLib?placeLib.name:'item'}${LC.lost.length?'. '+lotSay(LC.lost):''}`);drawOverlay();updateHint();return}
+  if(d.m==='arr'){/* a row of car park lots leaves out the ones that stand on something (492-lots.js) */const LC=d.moved?lotClear(arrCopies(d).flat()):{keep:d.gh.objs,lost:[]};if(LC.keep.length)addObjs(LC.keep,null);if(d.moved)toast(`Placed ${LC.lost.length?LC.keep.length:arrCopies(d).length} × ${placeLib?placeLib.name:'item'}${LC.lost.length?'. '+lotSay(LC.lost):''}`);drawOverlay();updateHint();return}
   if(d.m==='walkpick'){const dx=d.b[0]-d.a[0],dy=d.b[1]-d.a[1];const yaw=Math.hypot(dx,dy)>150?Math.atan2(-dx,-dy):0;walkPickEnd();updateHint();render();walkStart({pos:d.a,yaw,see:Math.hypot(dx,dy)<=150});return}
   if(d.m==='detbox'){const x0=Math.min(d.a[0],d.b[0]),x1=Math.max(d.a[0],d.b[0]),y0=Math.min(d.a[1],d.b[1]),y1=Math.max(d.a[1],d.b[1]);
     if((x1-x0)*V.k<20||(y1-y0)*V.k<20){toast('Drag a larger box, or press Enter for the whole sheet');render();return}
@@ -446,7 +446,7 @@ $('#ctxmenu').addEventListener('click',e=>{if(e.detail>0&&lastDownAt<ctxOpenedAt
   else if(a==='copy')copySel();
   else if(a==='walltype')wtShow(wtCtx);
   else if(a==='resetcol'){checkpoint();l.forEach(o=>{delete o.col;delete o.floorCol;delete o.wallCol;delete o.faces});markDirty();clashDirty=true;render();if(is3D)build3D();renderInspector();toast('Colour reset')}
-  else if(a==='del'){if(deleteSel()&&delWith)toast('Deleted'+delWith)}
+  else if(a==='del')delTold();
   else if(a==='hinge')applyDoorFlip(false);
   else if(a==='group')groupSel();
   else if(a==='ungroup')ungroupSel();

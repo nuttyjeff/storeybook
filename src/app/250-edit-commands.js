@@ -69,26 +69,28 @@ function rotStartLast(){const base=rotList();const g=base.length&&rotGrip(base);
 /* the grip is redrawn between the two presses, so a double press is timed here rather than left to the browser's dblclick */
 let rotGripDown=0;
 function rotGripDouble(t){const d=t-rotGripDown<450;rotGripDown=d?0:t;if(!d)return false;if(!rotTypedOK())rotStartLast();rotChipShow();return true}
+/* quarter turns one after another keep the first one's centre: found again and put on the grid each time, four of them did not end where they began */let rotQ=null;
 function rotateSel(deg){
   if(tool==='place'){placeRot=(placeRot+deg+360)%360;drawOverlay();if(is3D&&placeLib)ghost3D(ghostAt(lastW).objs);return}
   let list=selList().filter(o=>!fixed(o));if(!list.length)return;const b=unionBox(list);list=list.concat(carried(list));
-  checkpoint();const cx=snapV((b.x0+b.x1)/2),cy=snapV((b.y0+b.y1)/2);
+  checkpoint();const ids=list.map(o=>o.id),q=rotSig(ids);if(!rotQ||!rotQ.at.includes(q))rotQ={c:[snapV((b.x0+b.x1)/2),snapV((b.y0+b.y1)/2)],at:[q]};const[cx,cy]=rotQ.c;
   list.forEach(o=>{turnObj(o,cx,cy,deg);
-  });clashDirty=true;render();renderInspector();
+  });rotQ.at=rotQ.at.slice(-7).concat(rotSig(ids));clashDirty=true;render();renderInspector();
 }
 /* Delete: the section line, else the selected pin, else the selection */
 function deleteAction(){if(secSel&&S.section){secDelete(secSel==='b'?'b':'a');return}
   if(pinSel){checkpoint();S.pins=(S.pins||[]).filter(p=>p.id!==pinSel);pinSel=null;markDirty();render();renderInspector();if(!$('#p-notes').hidden)renderNotes();toast('Pin deleted');return}
-  if(!sel.size)return;const held=selList().some(fixed);/* the padlock's message stays up when it held something back */if(deleteSel()&&!held)toast('Deleted'+delWith)}
+  delTold()}
+/* the Delete key, and Delete on a right-click */function delTold(){if(!sel.size)return;const held=selList().some(fixed);/* the padlock's message stays up when it held something back */if(deleteSel()&&!held)toast('Deleted'+delWith)}
 /* the doors and windows of the drawn walls that go: they go too, or they stood in the air and were still counted. One that also sits in a wall or on a room's edge that stays, stays. delWith says so in the message */
 let delWith='';
 function wallsOwn(l,gone){const W=l.filter(o=>o.t==='wall'&&!o.site);if(!W.length)return[];const R=S.objs.filter(o=>o.t==='room'&&!o.nowall&&o.pts&&!gone.has(o.id));
   return openingsOf(W,gone).filter(o=>isOpening(o)&&!fixed(o)&&!R.some(r=>r.pts.some((p,i)=>segDist(o.x,o.y,p,r.pts[(i+1)%r.pts.length])<=Math.max(150,(P.wall||0)/2+(o.d||0)/2))))}
 function delSay(l){const d=l.filter(isDoorish).length,w=l.length-d,n=(c,t)=>c?[c+' '+t+(c>1?'s':'')]:[];return l.length?', with '+n(d,'door').concat(n(w,'window')).join(' and '):''}
 /* how many went. The padlock holds rooms and walls picked with other things as well (a group, Select all) */
-function deleteSel(kit){const all=selList(),l=all.filter(o=>!fixed(o));if(l.length<all.length)lockMsg();if(!l.length)return 0;checkpoint();const gone=new Set(l.map(o=>o.id));if(kit)roomKit(l).forEach(o=>gone.add(o.id));const own=wallsOwn(l,gone);own.forEach(o=>gone.add(o.id));delWith=delSay(own);const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector();return gone.size}
+function deleteSel(kit){const all=selList(),l=all.filter(o=>!fixed(o));if(l.length<all.length)lockMsg();if(!l.length)return 0;checkpoint();const gone=new Set(l.map(o=>o.id));if(kit){const K=l.concat(wallRooms(l).filter(o=>!fixed(o)));K.concat(roomKit(K)).forEach(o=>gone.add(o.id))}const own=wallsOwn(l,gone);own.forEach(o=>gone.add(o.id));delWith=delSay(own);const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector();return gone.size}
 let clip=null,pasteN=0;
-function copySel(){let l=selList();if(!l.length)return false;l=l.concat(roomKit(l));clip=homesPack(clone(l));pasteN=0;store.set('osk-clip',JSON.stringify(clip));toast(`Copied ${l.length} ${l.length===1?'object':'objects'}`);return true}
+function copySel(){let l=selList();if(!l.length)return false;l=l.concat(wallRooms(l));l=l.concat(roomKit(l));clip=homesPack(clone(l));pasteN=0;store.set('osk-clip',JSON.stringify(clip));toast(`Copied ${l.length} ${l.length===1?'object':'objects'}`);return true}
 /* a room copied with the closed wall it follows: 500 mm off, that wall lay across the first one, and both rooms were cut up along it before the copy could be moved. It stands beside it instead */
 function pasteClear(c,dx,dy){const W=c.filter(o=>o.t==='wall'&&o.closed&&!o.site&&c.some(r=>r.t==='room'&&r.link===o.id));if(!W.length)return[dx,dy];const b=unionBox(W),old=S.objs.filter(o=>(o.t==='room'||o.t==='wall'&&!o.site)&&o.pts).map(objBox),
   /* free: no room or wall lies across it. One that has the copy wholly inside is not across */free=(x,y)=>!old.some(q=>q.x0<b.x1+x&&q.x1>b.x0+x&&q.y0<b.y1+y&&q.y1>b.y0+y&&!(q.x0<b.x0+x&&q.x1>b.x1+x&&q.y0<b.y0+y&&q.y1>b.y1+y));if(free(dx,dy))return[dx,dy];
@@ -104,7 +106,7 @@ function pasteClip(atCursor){
   /* a pasted or duplicated wall item sits on the wall it lands near, as a placed one does */if(out.every(o=>o.t==='item'))out.forEach(o=>{if(isFaceMount(o))seatWindow(o,[o.x,o.y],Math.max(600,fs(24)))});
   addObjs(out,true,homesRenew);
 }
-function duplicateSel(){let l=selList();if(!l.length)return;l=l.concat(roomKit(l));const keep=clip;clip=homesPack(clone(l));pasteN=0;pasteClip(false);clip=keep}
+function duplicateSel(){let l=selList();if(!l.length)return;l=l.concat(wallRooms(l));l=l.concat(roomKit(l));const keep=clip;clip=homesPack(clone(l));pasteN=0;pasteClip(false);clip=keep}
 function groupSel(){const l=selList();if(l.length<2)return toast('Select two or more objects to group');checkpoint();suGroupIds(l,uid());render();renderInspector();toast('Grouped')}
 function ungroupSel(){const l=selList();if(!l.some(o=>o.gid))return;checkpoint();suUngroupIds(l);render();renderInspector();toast('Ungrouped')}
 /* the doors and windows (and what hangs on the face of a wall that moves by itself) in the walls of a list: found on the walls' own lines. A drawn wall that is not in the list keeps what sits in it */
@@ -115,9 +117,11 @@ function openingsOf(list,have,copy){const W=list.filter(o=>(o.t==='room'&&!o.now
   /* a room that stays behind keeps an opening that is nearer its own edge (a copy laid half over the first) */rooms=S.objs.filter(o=>o.t==='room'&&!o.nowall&&!ids.has(o.id)&&o.pts).map(runs),own=o=>{const m=Math.min(...mine.map(([q])=>off(o,q)));return!rooms.some(q=>least(o,q)<m-30&&off(o,q)<m-30)};
   return S.objs.filter(o=>o.t==='item'&&!have.has(o.id)&&visible(o)&&(isOpening(o)?mine.some(([q,t])=>near(o,q,Math.max(250,t+100,(o.d||0)/2+150)))&&own(o)&&(copy||!others.some(([q,t])=>near(o,q,t+30))):isWallMount(o)&&mine.some(([q,t,k])=>k==='wall'&&near(o,q,t+(o.d||0)/2+40))))}
 /* a room takes what stands in it: moving or turning a room moves the furniture inside its outline (and anything a template put there), and a room or a wall takes the doors and windows in it, as a SketchUp face takes what is glued to it. One that also sits in a drawn wall that stays behind stays with that wall. Hold nothing extra: select the furniture itself to move it alone */
-function carried(list,any){const have=new Set(list.map(o=>o.id)),out=[];/* a room that follows a closed wall takes that wall with it, or it would jump back to it at the next Undo or start (26 Dec 2026) */const walls=[];list.forEach(r=>{if(r.t!=='room'||!r.link||!any&&fixed(r)||have.has(r.link))return;const w=byId(r.link);if(w&&w.t==='wall'&&w.closed){have.add(w.id);walls.push(w);out.push(w)}});list.forEach(r=>{if(r.t!=='room'||(!any&&fixed(r))||!r.pts)return;S.objs.forEach(o=>{if(o.t!=='item'||have.has(o.id)||isOpening(o)||!visible(o))return;if(o.tp===r.id||pointInPoly(o.x,o.y,r.pts)){have.add(o.id);out.push(o)}})});openingsOf(list.filter(o=>any||!fixed(o)).concat(walls),have,any).forEach(o=>{have.add(o.id);out.push(o)});/* and a niche or panel takes the display on it (491-ease-carry.js) */return out.concat(carpRiders(list,have))}
+function carried(list,any){/* what stands in a smaller room inside this one is that room's */const inner=(o,r)=>S.objs.some(k=>k!==r&&k.t==='room'&&k.pts&&!k.hidden&&k.pts.every(p=>pointInPoly(p[0],p[1],r.pts))&&pointInPoly(o.x,o.y,k.pts));const have=new Set(list.map(o=>o.id)),out=[];/* a room that follows a closed wall takes that wall with it, or it would jump back to it at the next Undo or start (26 Dec 2026) */const walls=[];list.forEach(r=>{if(r.t!=='room'||!r.link||!any&&fixed(r)||have.has(r.link))return;const w=byId(r.link);if(w&&w.t==='wall'&&w.closed){have.add(w.id);walls.push(w);out.push(w)}});list.forEach(r=>{if(r.t!=='room'||(!any&&fixed(r))||!r.pts)return;S.objs.forEach(o=>{if(o.t!=='item'||have.has(o.id)||isOpening(o))return;/* hidden or not: with the Furniture layer off, a moved room left its furniture behind without a word (31 Dec 2026) */if(o.tp===r.id||pointInPoly(o.x,o.y,r.pts)&&!inner(o,r)){have.add(o.id);out.push(o)}})});openingsOf(list.filter(o=>any||!fixed(o)).concat(walls),have,any).forEach(o=>{have.add(o.id);out.push(o)});/* and a niche or panel takes the display on it (491-ease-carry.js) */return out.concat(carpRiders(list,have))}
 /* everything that belongs to the rooms in a list: the furniture inside them, what a template put there, and the doors and windows on their outline. Used by copy, cut and duplicate, so a room always arrives with its contents */
 function roomKit(list){return carried(list,true)}
+/* the rooms drawn by the closed walls in a list. A move brings them by their link; a copy has to be given them, or it was an empty wall */
+function wallRooms(list){const W=new Set(list.filter(o=>o.t==='wall'&&o.closed).map(o=>o.id)),have=new Set(list.map(o=>o.id));return W.size?S.objs.filter(r=>r.t==='room'&&W.has(r.link)&&!have.has(r.id)):[]}
 function nudge(dx,dy){let l=selList().filter(o=>!fixed(o));if(!l.length)return;l=l.concat(carried(l));checkpoint();const orig=l.map(o=>[o.id,clone(o)]);l.forEach(o=>moveObj(o,clone(o),dx,dy));seatWindows(orig,dx,dy);clashDirty=true;render();renderInspector()}
 function alignSel(how){
   /* a group or a set lines up as one thing, by the box round it (26 Dec 2026: its parts were pulled apart), unless it is open for editing. The padlock holds rooms and walls here too */

@@ -5,9 +5,12 @@
    Eraser (E) deletes what you click or drag across. The axes are coloured as in SketchUp: red along x, green along y. */
 var SU={hidden:new Set(),views:[],zw:null,mv:null,rt:null,rect:null,er:null,last:null,typed:'',cur:null,g:'',spaceUsed:false};
 function suOn(){return P.suKeys===undefined?(TESTHOOK?location.hash.endsWith('-debug-su'):true):!!P.suKeys}
-function suCancelAll(){if(!SU)return;if(SU.arc){SU.arc=null;render()}if(SU.cir||SU.rr){SU.cir=null;SU.rr=null;render()}SU.zw=null;if(SU.sc)suScaleCancel();if(SU.tp){SU.tp=null;render()}if(SU.of){SU.of=null;render()}if(SU.pp)suPPCancel();if(SU.mv)suMoveCancel();if(SU.sw)swCancel(SU.sw);if(SU.rt)suRotCancel();SU.rect=null;SU.er=null;SU.typed=''}
+function suCancelAll(){if(!SU)return;if(SU.arc){SU.arc=null;render()}if(SU.cir||SU.rr){SU.cir=null;SU.rr=null;render()}SU.zw=null;if(SU.sc)suScaleCancel();if(SU.tp){SU.tp=null;render()}if(SU.of){SU.of=null;render()}if(SU.pp)suPPCancel();if(SU.mv)suMoveCancel();if(SU.sw)swCancel(SU.sw);if(SU.rt)suRotCancel();SU.rect=null;SU.er=null;SU.typed='';SU.pre=SU.ctl=false}
 /* a measuring tool found nothing under the click, or refused it: a number typed next was meant for that tool, so for a few seconds it does not change the view as 1, 2 and 3 do */
 const SU_NONE='Nothing to apply that to. Start a move, a turn or a rectangle first',suMiss=()=>{SU.miss={t:Date.now(),tool}},suMissed=()=>!!SU&&!!SU.miss&&SU.miss.tool===tool&&Date.now()-SU.miss.t<4000;
+addEventListener('keydown',e=>{if(SU&&e.key!=='Control')SU.ctl=false},true);addEventListener('wheel',()=>{if(SU)SU.ctl=false},{capture:true,passive:true});
+addEventListener('keyup',e=>{if(e.key==='Control'&&SU&&SU.ctl){SU.ctl=false;SU.pre=!SU.pre;updateHint()}},true);
+addEventListener('pointerdown',e=>{if(SU&&SU.ctl){SU.ctl=false;if(e.button===0&&e.target.closest&&e.target.closest('#plan,#v3 canvas'))SU.pre=!SU.pre}},true);
 function suHint(){if(!SU)return'';const c=SU.mv?SU.mv.copy:SU.rt?SU.rt.copy:false;
   if(SU.typed)return`<b>Measurements</b>${esc(SU.typed)} · Enter to apply · Esc to clear`;
   if(SU.rect&&(tool==='room'||tool==='shape-rect'))return`<b>${tool==='room'?'Room':'Shape'}</b>Click the opposite corner, or type width,depth (e.g. 4000,3000) and press Enter`;
@@ -15,7 +18,8 @@ function suHint(){if(!SU)return'';const c=SU.mv?SU.mv.copy:SU.rt?SU.rt.copy:fals
   if(TOUCH&&SU.rt)return SU.rt.stage===1?'<b>Rotate</b>Tap to set the starting direction':`<b>${c?'Rotate copy':'Rotate'}</b>Tap where it turns to · snaps every 15° · tap the Measurements box to type an angle · <b>Copy</b> in that box ${c?'stops copying':'makes a copy'}`;
   if(SU.mv)return`<b>${c?'Copy':'Move'}</b>Click to put it down · type a distance and Enter · Ctrl ${c?'stops copying':'makes a copy'} · Shift locks the axis · Esc cancels`;
   if(SU.sw)return TOUCH?'<b>Move the wall</b>Tap where it goes · tap the Measurements box to type a distance':'<b>Move the wall</b>Click to put it down · type a distance and Enter · Esc cancels';
-  if(SU.rt)return SU.rt.stage===1?'<b>Rotate</b>Click to set the starting direction · Esc cancels':`<b>${c?'Rotate copy':'Rotate'}</b>Click to finish · snaps every 15° (Alt turns freely) · type an angle and Enter · Ctrl ${c?'stops copying':'makes a copy'}`;
+  if(SU.rt)return SU.rt.stage===1?`<b>${SU.pre?'Rotate copy':'Rotate'}</b>Click to set the starting direction · Esc cancels`:`<b>${c?'Rotate copy':'Rotate'}</b>Click to finish · snaps every 15° (Alt turns freely) · type an angle and Enter · Ctrl ${c?'stops copying':'makes a copy'}`;
+  if(SU.pre&&(tool==='su-move'||tool==='su-rotate'))return tool==='su-move'?'<b>Copy</b>Click what to copy, then click where the copy goes · Ctrl again to move instead':`<b>Rotate copy</b>${SU.rt?'Click to set the starting direction':'Select, or click the object, at the centre of rotation'} · Ctrl again to turn it instead`;
   if(tool==='su-move'||tool==='su-rotate'){if(suLastOK()){const L=SU.last;return L.copy?`<b>${L.kind==='move'?'Copy':'Rotate copy'}</b>Type x5 for five copies, /5 to spread five over the ${L.kind==='move'?'distance':'angle'}, or a new ${L.kind==='move'?'distance':'angle'}`:`<b>${L.kind==='sw'?'Move the wall':L.kind==='move'?'Move':'Rotate'}</b>Type a new ${L.kind==='rot'?'angle':'distance'} and press Enter to change it`}
     if(is3D)return tool==='su-move'?'<b>Move</b>Press on furniture and drag on the floor, or click, move, click · ↑ locks the blue axis to lift it · Ctrl copies · type a distance':'<b>Rotate</b>Press on what to turn and drag round it · snaps every 15° · type an angle';
     return tool==='su-move'?'<b>Move</b>Click what to move (or select first), then click where it goes · Ctrl copies · Shift locks the axis':'<b>Rotate</b>Select, or click the object, at the centre of rotation; then click a starting direction and turn'}
@@ -45,15 +49,18 @@ function suAxis(d){if(!d[0]&&!d[1])return'';if(Math.abs(d[1])<0.5)return'x';if(M
 const SU_COL={x:'#d6332e',y:'#2f9a3a','':'var(--accent)'};
 
 /* ---- Move ---- */
+/* what a copy takes besides: the rooms of the closed walls in hand, and what is in them. A move leaves them to follow the wall */
+function suAlso(list,kit){const R=wallRooms(kit);if(!R.length)return[];const have=new Set(kit.map(o=>o.id));return R.concat(carried(R)).filter(o=>!have.has(o.id)&&have.add(o.id)).map(o=>[o.id,clone(o)])}
+/* Ctrl pressed before the first click: a copy from the start */const suPreGo=()=>{if(SU.pre){SU.pre=false;suCopyToggle()}};
 function suMoveStart(list,base){const kit=list.concat(carried(list));suCP();
-  SU.mv={base,ids:list.map(o=>o.id),orig:kit.map(o=>[o.id,clone(o)]),d:[0,0],copy:false,copies:[],lock:null};SU.typed='';rotLast=null;updateHint();drawOverlay()}
+  SU.mv={base,ids:list.map(o=>o.id),orig:kit.map(o=>[o.id,clone(o)]),also:suAlso(list,kit),d:[0,0],copy:false,copies:[],lock:null};SU.typed='';rotLast=null;updateHint();drawOverlay();suPreGo()}
 function suMoveApply(d){const m=SU.mv;if(!m)return;m.d=d;
   if(m.copy)m.copies.forEach(([n,o0])=>moveObj(n,o0,d[0],d[1]));else m.orig.forEach(([id,o0])=>{const o=byId(id);if(o)moveObj(o,o0,d[0],d[1])});
   /* items that hang on a wall face (displays, panels, wall FCUs) sit on the wall they are moved to, as they do with a plain drag; an axis lock (arrow keys) moves them freely */
   if((d[0]||d[1])&&!m.akey){const mv=(m.copy?m.copies:m.orig.map(([id,o0])=>[byId(id),o0])).filter(x=>x[0]);if(mv.every(x=>x[0].t==='item'))mv.forEach(([o,o0])=>{if(isFaceMount(o)&&!carpRiding(o0,m.orig))seatWindow(o,[o0.x+d[0],o0.y+d[1]],Math.max(600,fs(24)),wallAt([o0.x,o0.y],o.d/2+400));/* a door or window carried to a wall that runs another way turns into it; along its own wall it goes exactly as far as it is moved */else if(isOpening(o)&&openAcross(o))seatWindow(o,[o0.x+d[0],o0.y+d[1]],250)})}
   clashDirty=true;if(is3D)suB3();else render()}
 function suCopyToggle(){const m=SU.mv||SU.rt;if(!m)return;m.copy=!m.copy;
-  if(m.copy){/* originals go back; the copies follow the pointer */m.orig.forEach(([id,o0])=>{const o=byId(id);if(o)Object.assign(o,clone(o0))});const src=m.orig.map(x=>x[1]),cl=suClones(src);cl.forEach(n=>S.objs.push(n));m.copies=cl.map((n,i)=>[n,src[i]])}
+  if(m.copy){/* originals go back; the copies follow the pointer */const all=m.orig.concat(m.also||[]);all.forEach(([id,o0])=>{const o=byId(id);if(o)Object.assign(o,clone(o0))});const src=all.map(x=>x[1]),cl=suClones(src);cl.forEach(n=>S.objs.push(n));m.copies=cl.map((n,i)=>[n,src[i]])}
   else{suRemove(m.copies.map(c=>c[0].id));m.copies=[]}
   if(SU.mv)suMoveApply(m.d);else suRotApply(m.deg||0);toast(m.copy?'Copy: the original stays · type x5 after placing for five copies':'Move: no copy');updateHint()}
 /* Move: furniture lines up with furniture. The moving items' outline snaps its edges and centre lines to the edges and centre lines of
@@ -70,21 +77,21 @@ function suMoveTo(raw,shift){const m=SU.mv;let d=raw.slice();
 /* a copy that has not moved would lie unseen on the first: none is made */const suNoCopy=()=>{if(is3D){build3D();if(T3&&T3.controls)T3.controls.enabled=true}vcbSync();toast('Not moved, so no copy was made')};
 function suMoveCommit(){const m=SU.mv;if(!m)return;if(m.copy&&!m.d[0]&&!m.d[1]&&!m.dz){suMoveCancel();suNoCopy();return}SU.mv=null;SU.g='';
   if(!m.d[0]&&!m.d[1]&&!m.dz){suPopPast();if(is3D){build3D();if(T3&&T3.controls)T3.controls.enabled=true}render();updateHint();return}
-  SU.last={kind:'move',copy:m.copy,d:m.d.slice(),n:1,src:m.orig.map(x=>clone(x[1])),ids:m.orig.map(x=>x[0]),copies:m.copies.map(c=>c[0].id),selIds:m.ids};
+  const all=m.copy?m.orig.concat(m.also||[]):m.orig;SU.last={kind:'move',copy:m.copy,d:m.d.slice(),n:1,src:all.map(x=>clone(x[1])),ids:all.map(x=>x[0]),copies:m.copies.map(c=>c[0].id),selIds:m.ids};
   if(m.copy)sel=new Set(m.copies.filter(([n,o0])=>m.ids.includes(o0.id)).map(c=>c[0].id));
   SU.last.sig=suSig();SU.last.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint();if(is3D){build3D();if(T3&&T3.controls)T3.controls.enabled=true}}
 function suMoveCancel(){const m=SU.mv;if(!m)return;SU.mv=null;SU.g='';if(m.copy)suRemove(m.copies.map(c=>c[0].id));m.orig.forEach(([id,o0])=>{const o=byId(id);if(o){Object.keys(o).forEach(k=>{if(!(k in o0))delete o[k]});Object.assign(o,clone(o0))}});suPopPast();render();updateHint()}
 
 /* ---- Rotate (protractor: centre, then a reference direction, then the turn) ---- */
 function suRotStart(list,c){SU.rt={stage:1,c,list,a0:0,deg:0,copy:false,copies:[],orig:null,ids:list.map(o=>o.id)};SU.typed='';rotLast=null;updateHint();drawOverlay()}
-function suRotRef(w){const r=SU.rt;if(!r)return;const kit=r.list.concat(carried(r.list));r.a0=Math.hypot(w[0]-r.c[0],w[1]-r.c[1])*V.k<4?0:Math.atan2(w[1]-r.c[1],w[0]-r.c[0]);suCP();r.orig=kit.map(o=>[o.id,clone(o)]);r.stage=2;updateHint();drawOverlay()}
+function suRotRef(w){const r=SU.rt;if(!r)return;const kit=r.list.concat(carried(r.list));r.a0=Math.hypot(w[0]-r.c[0],w[1]-r.c[1])*V.k<4?0:Math.atan2(w[1]-r.c[1],w[0]-r.c[0]);suCP();r.orig=kit.map(o=>[o.id,clone(o)]);r.also=suAlso(r.list,kit);r.stage=2;updateHint();drawOverlay();suPreGo()}
 function suRotApply(deg){const r=SU.rt;if(!r||!r.orig)return;r.deg=deg;
-  /* a copy keeps its own id and group: only the shape and place come from the original */const put=(o,o0)=>{const id=o.id,gid=o.gid,tp=o.tp,arr=o.arr;Object.keys(o).forEach(k=>{if(!(k in o0))delete o[k]});Object.assign(o,clone(o0));o.id=id;if(gid!==undefined)o.gid=gid;else delete o.gid;/* and its own room link: a copied item belongs to the copied room */if(tp!==undefined)o.tp=tp;else delete o.tp;if(arr!==undefined)o.arr=arr;else delete o.arr;if(deg)turnObj(o,r.c[0],r.c[1],deg)};
+  /* a copy keeps its own id and group: only the shape and place come from the original */const put=(o,o0)=>{const id=o.id,gid=o.gid,tp=o.tp,arr=o.arr,link=o.link;Object.keys(o).forEach(k=>{if(!(k in o0))delete o[k]});Object.assign(o,clone(o0));o.id=id;if(gid!==undefined)o.gid=gid;else delete o.gid;/* and its own room link: a copied item belongs to the copied room */if(tp!==undefined)o.tp=tp;else delete o.tp;/* and the copied room to the copied wall */if(link!==undefined)o.link=link;else delete o.link;if(arr!==undefined)o.arr=arr;else delete o.arr;if(deg)turnObj(o,r.c[0],r.c[1],deg)};
   if(r.copy)r.copies.forEach(([n,o0])=>put(n,o0));else r.orig.forEach(([id,o0])=>{const o=byId(id);if(o)put(o,o0)});clashDirty=true;if(is3D)suB3();else render()}
 function suRotAngle(w,alt){const r=SU.rt;let a=(Math.atan2(w[1]-r.c[1],w[0]-r.c[0])-r.a0)*180/Math.PI;a=((a+180)%360+360)%360-180;if(alt)return Math.round(a*10)/10;const s=Math.round(a/15)*15;return Math.abs(a-s)<=4?s:Math.round(a*2)/2}
 function suRotCommit(){const r=SU.rt;if(!r)return;if(r.stage===2&&r.copy&&!r.deg){suRotCancel();suNoCopy();return}SU.rt=null;if(r.stage<2){render();updateHint();return}
   if(!r.deg){suPopPast();render();updateHint();return}
-  SU.last={kind:'rot',copy:r.copy,deg:r.deg,c:r.c.slice(),n:1,src:r.orig.map(x=>clone(x[1])),ids:r.orig.map(x=>x[0]),copies:r.copies.map(c=>c[0].id),selIds:r.ids};
+  const all=r.copy?r.orig.concat(r.also||[]):r.orig;SU.last={kind:'rot',copy:r.copy,deg:r.deg,c:r.c.slice(),n:1,src:all.map(x=>clone(x[1])),ids:all.map(x=>x[0]),copies:r.copies.map(c=>c[0].id),selIds:r.ids};
   if(r.copy)sel=new Set(r.copies.filter(([n,o0])=>r.ids.includes(o0.id)).map(c=>c[0].id));
   SU.last.sig=suSig();SU.last.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint();if(is3D){build3D();if(T3&&T3.controls)T3.controls.enabled=true}}
 function suRotCancel(){const r=SU.rt;if(!r)return;SU.rt=null;if(r.stage===2){if(r.copy)suRemove(r.copies.map(c=>c[0].id));else{r.deg=0;r.copy=false;r.orig.forEach(([id,o0])=>{const o=byId(id);if(o){Object.keys(o).forEach(k=>{if(!(k in o0))delete o[k]});Object.assign(o,clone(o0))}})}suPopPast()}render();updateHint()}
@@ -97,7 +104,7 @@ function suLastOK(){if(!SU.last)return false;if((SU.last.kind==='shape'?({circle
 function suRedoLast(o){const L=SU.last;if(!(past.length===L.pl&&!future.length))checkpoint();
   suRemove(L.copies);L.ids.forEach((id,i)=>{const o0=L.src[i],ob=byId(id);if(ob){Object.keys(ob).forEach(k=>{if(!(k in o0))delete ob[k]});Object.assign(ob,clone(o0))}});
   Object.assign(L,o);L.copies=[];
-  const step=(obj,o0,k)=>{if(L.kind==='move')moveObj(obj,o0,L.d[0]*k,L.d[1]*k);else{const id=obj.id,gid=obj.gid,tp=obj.tp,arr=obj.arr;Object.keys(obj).forEach(q=>{if(!(q in o0))delete obj[q]});Object.assign(obj,clone(o0));obj.id=id;if(gid!==undefined)obj.gid=gid;else delete obj.gid;if(tp!==undefined)obj.tp=tp;else delete obj.tp;if(arr!==undefined)obj.arr=arr;else delete obj.arr;turnObj(obj,L.c[0],L.c[1],L.deg*k)}};
+  const step=(obj,o0,k)=>{if(L.kind==='move')moveObj(obj,o0,L.d[0]*k,L.d[1]*k);else{const id=obj.id,gid=obj.gid,tp=obj.tp,arr=obj.arr,link=obj.link;Object.keys(obj).forEach(q=>{if(!(q in o0))delete obj[q]});Object.assign(obj,clone(o0));obj.id=id;if(gid!==undefined)obj.gid=gid;else delete obj.gid;if(tp!==undefined)obj.tp=tp;else delete obj.tp;if(link!==undefined)obj.link=link;else delete obj.link;if(arr!==undefined)obj.arr=arr;else delete obj.arr;turnObj(obj,L.c[0],L.c[1],L.deg*k)}};
   if(!L.copy)L.ids.forEach((id,i)=>{const ob=byId(id);if(ob)step(ob,L.src[i],1)});
   else{const f=L.div?1/L.n:1;for(let k=1;k<=L.n;k++){const cl=suClones(L.src);cl.forEach((n,i)=>{step(n,L.src[i],k*f);S.objs.push(n);L.copies.push(n.id)})}
     /* the copies are what is picked, as they were before the number was typed: those had gone, and Delete did nothing (26 Dec 2026) */const at=new Set(L.selIds||L.ids);sel=new Set(L.copies.filter((id,j)=>at.has(L.ids[j%L.ids.length])))}
@@ -189,7 +196,7 @@ svg.addEventListener('pointerdown',ev=>{
   ev.stopImmediatePropagation();ev.preventDefault();closePops();const w=pointerWorld(ev);SU.cur=w;SU.downAt=[ev.clientX,ev.clientY];
   if(ev.pointerType!=='mouse'&&suBusy()&&!SU.er)suPtrMove(ev);
   if(rectTool){const b=pointSnap(w,{alt:ev.altKey}).p;const a=SU.rect.a;SU.rect=null;rectFinish(a,b);updateHint();vcbSync();return}
-  if(tool==='su-move'){if(SU.mv){suMoveCommit();SU.downAt=null;return}if(SU.sw){swDrop();SU.downAt=null;return}{const h=ev.target.closest('[data-id]'),o=h&&byId(h.dataset.id),g=o&&isWallish(o)&&!fixed(o)&&swMoveOK(o)&&swGrab(w,o,ev);if(g){swTake(g,o);return}}const l=suTargets(ev);if(!l){suMiss();if(!lockedHit(ev))toast(tT('Click')+' the object to move, or select first');return}suMoveStart(l,pointSnap(w,{alt:ev.altKey,ids:new Set(l.concat(carried(l)).map(o=>o.id))}).p);return}
+  if(tool==='su-move'){if(SU.mv){suMoveCommit();SU.downAt=null;return}if(SU.sw){swDrop();SU.downAt=null;return}{const h=ev.target.closest('[data-id]'),o=h&&byId(h.dataset.id),g=!SU.pre&&o&&isWallish(o)&&!fixed(o)&&swMoveOK(o)&&swGrab(w,o,ev);if(g){swTake(g,o);return}}const l=suTargets(ev);if(!l){suMiss();if(!lockedHit(ev))toast(tT('Click')+' the object to move, or select first');return}suMoveStart(l,pointSnap(w,{alt:ev.altKey,ids:new Set(l.concat(carried(l)).map(o=>o.id))}).p);return}
   if(tool==='su-rotate'){if(!SU.rt){const l=suTargets(ev);if(!l){suMiss();if(!lockedHit(ev))toast('Select what to rotate first, or '+tT('click')+' it');return}suRotStart(l,pointSnap(w,{alt:ev.altKey}).p);return}
     if(SU.rt.stage===1){suRotRef(pointSnap(w,{alt:ev.altKey}).p);return}suRotCommit();SU.downAt=null;return}
   if(tool==='su-erase'){SU.er={ids:[]};try{capPtr(svg,ev.pointerId)}catch(e){}suEraseAt(ev);return}
@@ -225,6 +232,7 @@ svg.addEventListener('pointerup',ev=>{if(SU.zw&&SU.downAt&&Math.hypot(ev.clientX
 /* ---- keys ---- */
 function suKey(e,k,mod){
   if(e.key==='Control'&&!e.repeat&&(SU.mv||(SU.rt&&SU.rt.stage===2))){e.preventDefault();suCopyToggle();return true}
+  /* before the first click too, as SketchUp takes it: pressed and let go by itself, or held while clicking. With another key after it, it was that key's (Ctrl+Z) */if(e.key==='Control'&&!e.repeat&&!SU.sw&&(tool==='su-move'||tool==='su-rotate'))SU.ctl=true;
   if(mod)return false;
   /* a length typed for the line in hand: its unit too. No letter goes to the tools until it is entered or rubbed out */if(typed&&lineOn()&&/^[a-z ,;*/]$/i.test(e.key)){if(/^[mc ]$/i.test(e.key)||pvComma(e.key)){typed+=k;updateHint();drawOverlay()}if(k===' '&&SU)SU.spaceUsed=true;e.preventDefault();return true}
   if(e.key==='Escape'&&SU.gctx&&!SU.typed&&!suBusy()){e.preventDefault();suGroupLeave();return true}
@@ -559,7 +567,7 @@ function suChipFor(){const L=SU.last;if(!L||L.kind!=='pp')return;if(!suChip){suC
     if(T3.controls)T3.controls.enabled=false;suPPStart(t,e,ppm(h.p));SU.pp.down=[e.clientX,e.clientY];/* pressed on a storey's side: the drag decides. Along the way the face looks, that side of the floor moves; straight up or down, the storey's height changes as before */if(h.lvl&&h.n)SU.pp.face=suFaceAt(h,e);try{capPtr(cv,e.pointerId)}catch(_){}},true);
   host.addEventListener('pointermove',e=>{const p=SU.pp;if(!p||!is3D||tool!=='su-push')return;e.stopImmediatePropagation();
     if(p.face&&!p.faceDone){const F=p.face,mx=e.clientX-F.x0,my=e.clientY-F.y0,dd=Math.hypot(mx,my);if(dd<6)return;p.faceDone=true;const cN=Math.abs((mx*F.nd[0]+my*F.nd[1])/dd),cV=Math.abs(my/dd);
-      if(F.px>0.004&&(cN>=cV||cV<0.8)){/* the pulled floor becomes the open one, without putting the tool down as opening a floor by hand does */if(roofMode)exitRoof();if(S.bld.active!==F.lid){syncFloorOut(S);S.bld.active=F.lid;syncFloorIn(S);sel.clear();clashDirty=true;renderFloorUI()}p.t=suPPFace(F);p.v0=0;p.dir=F.nd;p.ppm=F.px;p.x0=F.x0;p.y0=F.y0;updateHint();vcbSync()}}
+      if(F.px>0.004&&(cN>=cV||cV<0.8)){/* the pulled floor becomes the open one, without putting the tool down as opening a floor by hand does *//* leaving the roof puts down what is in hand: not this pull */if(roofMode){SU.pp=null;exitRoof();SU.pp=p}if(S.bld.active!==F.lid){syncFloorOut(S);S.bld.active=F.lid;syncFloorIn(S);sel.clear();clashDirty=true;renderFloorUI()}p.t=suPPFace(F);p.v0=0;p.dir=F.nd;p.ppm=F.px;p.x0=F.x0;p.y0=F.y0;updateHint();vcbSync()}}
     let v=p.dir?p.v0+((e.clientX-p.x0)*p.dir[0]+(e.clientY-p.y0)*p.dir[1])/p.ppm:p.v0+(p.y0-e.clientY)/p.ppm;const st=e.altKey?10:50;v=Math.round(v/st)*st;if(Math.abs(e.clientY-p.y0)>3)p.moved=true;if(v!==p.t.get())suPPSet(v)},true);
   host.addEventListener('pointerup',e=>{const p=SU.pp;if(!p||tool!=='su-push')return;e.stopImmediatePropagation();if(p.down&&Math.hypot(e.clientX-p.down[0],e.clientY-p.down[1])>6){suPPCommit()}else{p.armed=true;p.down=null;updateHint()}},true);
 })();

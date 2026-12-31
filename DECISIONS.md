@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-Nothing is open.
+- **31 Dec 2026 · RP1. A daily limit on replies inside a design job of the built-in Claude.** *What it is:* with StoreyBook's own Claude (paid by you, behind the passcode) a person starts a design job and can then keep replying in it. Starting a job is counted against the daily limit. Replies, and files sent up, are not. *Where it shows:* only in the assistant's built-in mode, never with a person's own AI. *Why it came up:* the audit of 6.1.0 found it by reading the code; no money was lost. *Options:* (a) count each reply as one quick request, with the limit that quick requests have now; (b) a limit of its own, such as 20 replies a job; (c) leave it: each job still stops at its own money limit, so the cost of one job is held already. *For a user:* with (a) or (b) a very long talk ends with "limit for today reached". *Risk:* small either way, and it can be changed later. *Recommended:* (a), as it needs no new number. *Meanwhile:* left as it is, since spending limits are the owner's.
 
 ## Answered
 

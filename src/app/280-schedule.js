@@ -10,9 +10,9 @@ function roomsIn(o,rooms){const A=q=>Math.abs(polyArea(q.pts)),in_=(q,z)=>roomWi
 const roomNet=(o,rooms)=>Math.max(0,Math.abs(polyArea(o.pts))-roomsIn(o,rooms).reduce((a,k)=>a+Math.abs(polyArea(k.pts)),0))/1e6;
 /* the whole building's table: with more than one floor, and always on the roof, where the plan holds the roof's things and none of the rooms */
 const bldTable=()=>S.bld&&(S.bld.levels.length>1||roofMode)?buildingSchedule():null;
-function scheduleData(){
+function scheduleData(lv){
   /* built-in joinery has its own section, measured by length and front area */
-  const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)&&!isDev(o)&&!isBeam(o)&&!isBlk(o)),/* a court open to the sky is not a room of the floor */rooms=S.objs.filter(o=>o.t==='room'&&!o.court);
+  const noWin=wtGone(lv),items=S.objs.filter(o=>o.t==='item'&&!noWin.has(o.id)&&!isCarp(o)&&!isRiser(o)&&!isDev(o)&&!isBeam(o)&&!isBlk(o)),/* a court open to the sky is not a room of the floor */rooms=S.objs.filter(o=>o.t==='room'&&!o.court);
   const g=new Map();items.forEach(o=>{const mt=isOpening(o)||isCore(o)||isCol(o)||isSite(o)?'':mountOf(o),k=(o.code||'')+'|'+drSay(o)+'|'+r1(o.w)+'x'+r1(o.d)+(mt&&mt!=='floor'?'|'+mt:'')+(isDoorItem(o)&&doorLeaf(o)?'|'+doorLibShape(o):'');if(!g.has(k))g.set(k,{code:o.code,name:drSay(o),cat:o.cat,w:r1(o.w),d:r1(o.d),qty:0,seats:0,rate:null,rates:new Map(),mount:mt});const e=g.get(k);e.grp=isCeil(o)?'ceil':(isOpening(o)||isCol(o)||isCore(o))?'build':'furn';e.qty++;e.seats+=(+o.seats||0);{const q=o.rate==null?null:+o.rate;e.rates.set(q,(e.rates.get(q)||0)+1)}});
   /* each item counts at its own rate (audit, 23 Dec 2026: two chairs at 100 and 300 came to 200). One rate for all of them is the row's rate; more than one, or some with none, is said beside the true sum */
   g.forEach(e=>{const L=[...e.rates.keys()].filter(r=>r!=null);e.rate=L.length===1&&e.rates.size===1?L[0]:null;e.amount=L.length?Math.round([...e.rates].reduce((a,[r,n])=>a+(r==null?0:r*n),0)*100)/100:null;e.mixed=L.length&&e.rates.size>1?(L.length>1?'mixed rates':'')+(e.rates.has(null)?`${L.length>1?', ':''}${e.rates.get(null)} with no rate`:''):'';delete e.rates});
@@ -27,7 +27,7 @@ function scheduleData(){
 }
 /* every floor of the building: levels, areas, seats and items, worked out from each floor's own contents */
 function buildingSchedule(){const b=S.bld;if(!b)return null;syncFloorOut(S);const st=levelStack(b),nm=levelNames(b),real=S.objs,/* on the roof the plan holds the roof's things: the floor left open is read as it is kept, or the building came out a floor short, and so did its cost */cur=roofMode?activeStored():real;const rows=[];
-  try{b.levels.forEach((l,i)=>{S.objs=bldObjs(l,cur);const D=scheduleData();const F=floorAreas(l,st[i]);
+  try{b.levels.forEach((l,i)=>{S.objs=bldObjs(l,cur);const D=scheduleData(l);const F=floorAreas(l,st[i]);
     rows.push({name:nm[l.id],ffl:st[i].ffl,ftf:st[i].ftf,gross:F.gross,inner:F.inner,mid:F.mid,gfa:F.gfa,excl:F.excl,area:D.area,rooms:D.rooms.length,ws:D.ws,seats:D.seats,furn:D.furn,ceil:D.ceil,cost:D.cost,hasRate:D.hasRate,unique:l.unique,active:l===bldLevel(S)})})}finally{S.objs=real}
   rows.reverse();const T=k=>rows.reduce((a,r)=>a+(r[k]||0),0);const top=st[st.length-1];
   const excl={};rows.forEach(r=>Object.entries(r.excl).forEach(([k,v])=>excl[k]=(excl[k]||0)+v));
@@ -58,8 +58,8 @@ function scheduleRows(){
   const BS=bldTable();
   if(BS){rows.push(['Building'],['Floor','FFL mm','Floor to floor mm','CFA m2','GFA m2','Room area m2','Rooms','Workstations','Seats','Furniture','Ceiling items','Amount']);BS.rows.forEach(r=>rows.push([r.name,r.ffl,r.ftf,r.gross.toFixed(2),r.gfa.toFixed(2),r.area.toFixed(2),r.rooms,r.ws,r.seats,r.furn,r.ceil,r.hasRate?r.cost:'']));
     rows.push(['Total','','',BS.tot.gross.toFixed(2),BS.tot.gfa.toFixed(2),BS.tot.area.toFixed(2),BS.tot.rooms,BS.tot.ws,BS.tot.seats,BS.tot.furn,BS.tot.ceil,BS.hasRate?BS.tot.cost:''],[],[roofMode?'Open now: Roof':`Open floor: ${levelNames(S.bld)[bldLevel(S).id]}`])}
-  {const C=costCalc(BS);rows.push(['Cost estimate'],['Project type',C.label],['Rate S$ per m2 '+C.unit,C.rate==null?'':C.rate],['Cost on',C.basisLabel],['CFA m2',C.cfa.toFixed(2),'Construction floor area (outside face of walls)'],['GFA m2',C.ura.toFixed(2),'GFA (URA, middle of wall)'+(exclTxt(C.excl)?', leaving out '+exclTxt(C.excl):'')],[(C.basis==='int'?'Internal area':C.unit)+' m2 costed',C.gfa.toFixed(2),C.override?'your figure':'measured'],['Estimated cost S$',C.total==null?'':Math.round(C.total)],[])}
-  {const r=spSchedRows(BS);if(r)rows.push(['Site'],['Site area m2',r.A.toFixed(2)],['GFA m2 (URA, middle of wall)',r.gfa.toFixed(2)],['Gross plot ratio (GFA / site area, ARC-32)',r.gpr.toFixed(3)],['Setback mm',r.setback||'not set'],['Rooms outside the boundary',r.out],['Rooms inside the setback',r.inSb],[]);const D=siteDrawn();if(D.length)rows.push(['Outside, as asked and as drawn'],['Item','Asked','Drawn','Result'],...D.map(q=>[q.name,q.asked,q.got,q.state]),[])}
+  {const C=costCalc(BS);if(S.blocks)rows.push(['Cost estimate'],['Open a block for the areas and the cost of its building. The floor area of all blocks is under Site'],[]);else rows.push(['Cost estimate'],['Project type',C.label],['Rate S$ per m2 '+C.unit,C.rate==null?'':C.rate],['Cost on',C.basisLabel],['CFA m2',C.cfa.toFixed(2),'Construction floor area (outside face of walls)'],['GFA m2',C.ura.toFixed(2),'GFA (URA, middle of wall)'+(exclTxt(C.excl)?', leaving out '+exclTxt(C.excl):'')],[(C.basis==='int'?'Internal area':C.unit)+' m2 costed',C.gfa.toFixed(2),C.override?'your figure':'measured'],['Estimated cost S$',C.total==null?'':Math.round(C.total)],[])}
+  {const r=spSchedRows(BS);if(r)rows.push(['Site'],['Site area m2',r.A.toFixed(2)],['GFA m2 (URA, middle of wall)'+(r.blocks?', all blocks':''),r.gfa.toFixed(2)],['Gross plot ratio (GFA / site area, ARC-32)',r.gpr.toFixed(3)],['Setback mm',r.setback||'not set'],['Rooms outside the boundary',r.out],['Rooms inside the setback',r.inSb],[]);const D=siteDrawn();if(D.length)rows.push(['Outside, as asked and as drawn'],['Item','Asked','Drawn','Result'],...D.map(q=>[q.name,q.asked,q.got,q.state]),[])}
   homesSchedCSV(rows);
   rows.push(...liftRows());
   rows.push(...washRows());
