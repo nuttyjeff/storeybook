@@ -11,7 +11,7 @@ Newest first. One entry per unattended run.
 - The quick suites pass on the joined version. The full test has not run on it, and GitHub did not test it.
 - Tokens of the day until 20:49: 368 million read again, 38.6 million new, 2.8 million written, 2,404 steps.
 - No real AI service was called and nothing was spent.
-- Decided by the owner: everything waits for 6.1.1, the privacy fix too (PV2). Decisions open: 1 (RP1).
+- Decided by the owner: everything waits for 6.1.1, the privacy fix too (PV2); replies inside a design job of the built-in Claude count towards the day (RP1), built the same evening. Decisions open: 0.
 
 ## 31 Dec 2026, afternoon (Singapore), 6.1.1 second part on the preview
 
@@ -21,7 +21,7 @@ Newest first. One entry per unattended run.
 - Full test on fd498f1 on this machine: 16 of 18 groups whole. The speed check on 40 floors is over its limit (9.4 against 9, alone), as it was in the full tests of 6.1.0. The reference picture of Walk differs because "Exit walk" comes first in its bar now, on purpose; the new picture waits for the owner's OK.
 - GitHub did not test it (owner's rule until 1 January 2027).
 - No real AI service was called and nothing was spent.
-- Decisions open: 1 (RP1, a daily limit on replies inside a design job of the built-in Claude).
+- Decisions open then: 1 (RP1, answered the same day).
 
 ## 31 Dec 2026, morning (Singapore), 6.1.1 audited, mended and on the preview
 

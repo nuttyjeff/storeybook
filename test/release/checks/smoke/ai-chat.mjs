@@ -126,7 +126,7 @@ export const checks=[
      q('#ai-in').value='Two floors, no site limit.';q('#ai-send').click();for(let i=0;i<300&&!A.pending;i++)await w(50);
      const S=o.S(),made=S.objs.some(x=>x.name==='Agent office'),pending=!!A.pending,brief=S.brief&&S.brief.rooms.map(r=>r.name).join(),barGone=!q('#ai-dq');o.aiReject();await w(60);q('[data-ai=close]').click();o.P().ai={};return {asked,log1:log1.slice(-400),bar,ph,made,pending,brief,barGone}},X.url);
      const SE=F.got.filter(x=>x.url==='/v1/sessions'&&x.method==='POST').map(x=>x.b).filter(b=>b.metadata&&b.metadata.kind==='design'),s0=SE[0]||{},sent=JSON.stringify(s0.initial_events||''),ups=X.seen.filter(x=>/^\/upload\?/.test(x.url)&&x.method==='POST').length;
-     const sess=Object.values(SESS).find(x=>x.b.metadata&&x.b.metadata.kind==='design')||{msgs:[]};
+     /* its own job: other checks beside it may have design jobs in the same stand-in */const sess=Object.values(SESS).find(x=>x.b===s0)||{msgs:[]};
      add(R,'s-ai-design','AI design from requirements: the document goes to the design agent as its original file with StoreyBook\'s commands; its questions show with an answer bar; the typed answer goes back; its design becomes a preview with its brief; problems found go back for fixes',
        r.asked&&/Before I design/.test(r.log1)&&/How many floors\?/.test(r.log1)&&/I will assume/.test(r.log1)&&r.bar&&/Answer the design agent/.test(r.ph)&&r.made&&r.pending&&r.brief==='Agent office,Meeting'&&r.barGone
        &&ups===1&&SE.length===1&&s0.resources&&s0.resources[0].mount_path==='/requirements/brief.docx'&&/JOB 2/.test(sent)&&/do\\":\\"room/.test(sent)&&/design this/.test(sent)&&sess.msgs[1]==='Two floors, no site limit.'&&sess.msgs.length>=3&&/Meeting/.test(sess.msgs[2]||''),

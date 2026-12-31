@@ -17,6 +17,7 @@
                         On previews also {brief, text, rules} with no files: a design from the brief agreed in the chat.
    POST /api/ai/design/status  {job}: running, or the agent's answer: questions for the user, or the design.
    POST /api/ai/design/reply   {job, text}: the user's answers (or StoreyBook's check results) go back to the agent.
+                        Each reply is counted against QUICK_PER_DAY (owner, 31 Dec 2026).
    POST /api/ai/photos  {name}: photos of a named real building from pages on the open web, for a reference build that Wikipedia and
                         Commons had nothing for. One small Haiku web search, then the pages are read here; answers {photos, pages}.
                         Counted against QUICK_PER_DAY.
@@ -391,8 +392,16 @@ async function serve({ request, env }) {
         if (!text) return fail(origin, 400, 'invalid_request_error', 'The answer is empty.');
         const sess = await agentApi(env, `/v1/sessions/${id}`);
         if ((sess.metadata || {}).kind !== 'design') throw importError('No such design job.', 404, 'not_found_error');
-        await agentApi(env, `/v1/sessions/${id}/events`, { events: [{ type: 'user.message', content: [{ type: 'text', text }] }] });
-        return jsonOk(origin, { status: 'running' });
+        const c = await counter(env, request, 'take', 'quick');
+        if (!c.ok) return refused(origin, c, limitText('quick', quickPerDay(where)));
+        try {
+          await agentApi(env, `/v1/sessions/${id}/events`, { events: [{ type: 'user.message', content: [{ type: 'text', text }] }] });
+        } catch (e) {
+          /* a reply that did not reach the agent is not counted */
+          await counter(env, request, 'give', 'quick');
+          throw e;
+        }
+        return jsonOk(origin, { status: 'running' }, { 'x-limit-remaining': String(c.left) });
       }
       return jsonOk(origin, await agentDesignStatus(env, id));
     } catch (e) {

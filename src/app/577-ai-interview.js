@@ -91,7 +91,7 @@ INTERVIEW_AI.design=async(state,b)=>{if(!b)return null;/* a passcode saved from 
       let best=take(a);
       /* one look back: what was drawn against what was asked. The better of the two answers is kept */
       if(!best||best.t.short){const said=best?[`StoreyBook ran your commands on a copy of the plan.`,...best.t.info,...best.t.err.map(e=>'Refused: '+e),...best.c.no]:['Nothing could be run: answer in the "design" form, with plan_floor commands.'];
-        aiState('The architect is checking what did not fit…');await aiJobFetch('/design/reply',{job,text:said.join('\n').slice(0,8000)});const n=take(await ivWait(job,sig,t0));if(n&&(!best||n.t.short<=best.t.short))best=n}
+        aiState('The architect is checking what did not fit…');let sent=true;try{await aiJobFetch('/design/reply',{job,text:said.join('\n').slice(0,8000)})}catch(e){if(!e.limit||!best)throw e;/* the day's requests are used up: the design in hand is kept */sent=false;asked.push('What did not fit was not sent back to be mended. '+aiErrText(e))}const n=sent&&take(await ivWait(job,sig,t0));if(n&&(!best||n.t.short<=best.t.short))best=n}
       done=true;if(!best||!best.t.ok)return null;
       const alt=(Array.isArray(best.a.alternatives)?best.a.alternatives:[]).slice(0,2).map(x=>x&&typeof x==='object'?{label:ivS(x.label,60),why:ivS(x.why,240),commands:ivCmds(x.commands,b).cmds}:null).filter(x=>x&&x.label&&x.commands.length&&ivTry(x.commands).ok);
       return{commands:best.c.cmds,reply:[ivS(best.a.reply,900),...asked].filter(Boolean).join('\n'),alternatives:alt,usd:INTERVIEW_AI.spent||0}})}
