@@ -12,7 +12,7 @@ function saveRoof(){if(S&&S.bld)S.bld.roofFit=clone(S.objs)}
 function exitRoof(){if(!roofMode)return;suLeave();saveRoof();roofMode=false;roofRefObjs=[];syncFloorIn(S);sel.clear();clashDirty=true}
 function switchFloor(id,keepWalk){lineKeep();ensureBld(S);const b=S.bld;
   if(id==='roof'){if(roofMode)switchFloor(b.active);else enterRoof();return}
-  if(roofMode){exitRoof();if(id===b.active){render();renderInspector();renderFloorUI();if(is3D&&T3)build3D();return}}
+  if(roofMode){exitRoof();if(id===b.active){render();renderInspector();renderFloorUI();cmpAgain();if(is3D&&T3)build3D();return}}
   if(id===b.active){renderFloorUI();return}const from=bldLevel(S),to=b.levels.find(l=>l.id===id);if(!to)return;suLeave();
   if(WALK.on&&!keepWalk)walkStop(true);WALK.roof=false;if(tool!=='select')setTool('select');syncFloorOut(S);
   b.active=id;syncFloorIn(S);sel.clear();clashDirty=true;

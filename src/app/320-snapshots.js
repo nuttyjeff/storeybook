@@ -68,15 +68,15 @@ function objLabel(o){return o.name||o.code||(o.t==='wall'?(isPaving(o)?pvName(o)
 function snapCompare(id){const s=snaps().find(x=>x.id===id);if(!s)return;try{cmpWith(s.data,s.name,s.id)}catch(e){console.warn('snapshot',e);cmpClear();toast(`"${s.name}" is damaged and cannot be compared`);return}toast('Comparing with: '+s.name+(S.blocks?'. Only where the blocks stand and the ground is compared: open a block to compare its floors':''))}
 /* compare the plan now with any earlier plan state (a snapshot, or the plan before an AI change) */
 function cmpWith(data,name,id){cmp=cmpOf(data,name,id);render();renderSnaps()}
-/* the marks follow the plan: worked out again a moment after each change, Undo and change of floor, by the autosave (080). Drawn again only when they are not as they were */
-function cmpAgain(){if(!cmp||cmp.snapId==null||AI.pending||VW)return;const s=snaps().find(x=>x.id===cmp.snapId);if(!s){cmpClear();return}const k=c=>JSON.stringify([[...c.map],c.removed,c.counts,c.note,['added','removed','modified'].map(q=>c.list[q].map(x=>[x.o.id,x.where,x.st,objLabel(x.o)]))]);
+/* the marks follow the plan: worked out again a moment after each change, Undo and change of floor, by the autosave (080), and on coming down from the roof (660): on the roof itself the floor's own things are not on the drawing. Drawn again only when they are not as they were */
+function cmpAgain(){if(!cmp||cmp.snapId==null||AI.pending||VW||roofMode)return;const s=snaps().find(x=>x.id===cmp.snapId);if(!s){cmpClear();return}const k=c=>JSON.stringify([[...c.map],c.removed,c.counts,c.note,['added','removed','modified'].map(q=>c.list[q].map(x=>[x.o.id,x.where,x.st,objLabel(x.o)]))]);
   try{const was=k(cmp);cmp=cmpOf(s.data,s.name,s.id);if(k(cmp)!==was){render();renderSnaps()}}catch(e){console.warn('snapshot',e);cmpClear()}}
 function cmpOf(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(S);syncFloorOut(S);
   const cur=flattenPlan(S,s.data),old=flattenPlan(s.data,S);
   const added=[],removed=[],modified=[];
   cur.forEach((v,k)=>{if(!old.has(k))added.push({o:v.o,where:v.where});else{const st=objStatus(v.o,old.get(k).o);if(st!=='same')modified.push({o:v.o,where:v.where,st})}});
   old.forEach((v,k)=>{if(!cur.has(k))removed.push({o:v.o,where:v.where})});
-  const curA=roofMode?[]:S.objs,oldRaw=floorObjsOf(s.data,S.bld.active),oldA=oldRaw||[],oldMap=new Map(oldA.map(o=>[o.id,o])),map=new Map();
+  const curA=roofMode?[]:S.objs,oldRaw=floorObjsOf(s.data,S.bld.active),oldA=!roofMode&&oldRaw||[],oldMap=new Map(oldA.map(o=>[o.id,o])),map=new Map();
   curA.forEach(o=>{if(!oldMap.has(o.id))map.set(o.id,'add');else map.set(o.id,objStatus(o,oldMap.get(o.id))==='same'?'same':'mod')});
   const curIds=new Set(curA.map(o=>o.id));
   return{snapId:s.id,name:s.name,time:s.time,map,/* drawn on the plan, so made safe as anything opened is */removed:oldA.filter(o=>o&&!curIds.has(o.id)).map(o=>normObj(clone(o),new Set())).filter(o=>o&&o!=='unknown'),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:[oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.',/* one figure for the whole plan, so no object shows it */wallTOk(s.data.wallT)&&s.data.wallT!==P.wall?`Walls round rooms were ${s.data.wallT?fmt(s.data.wallT)+' mm':'none'} then, and are ${P.wall?fmt(P.wall)+' mm':'none'} now.`:''].filter(Boolean).join(' ')};}
