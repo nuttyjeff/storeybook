@@ -385,7 +385,7 @@ function set3D(on){if(on)walkPickOff();
   if(on){try{if(!T3)init3D()}catch(e){toast('3D view is not available: '+e.message);return}}
   is3D=on;$('#main').classList.toggle('mode3d',on);if(typeof mbarSync==='function')setTimeout(mbarSync,0);{const vb=$('#b-view');if(vb){vb.textContent=on?'2D plan':'3D view';vb.title=(on?'Back to the 2D plan':'Switch to 3D')+' (Tab)'}}$('#v2d').classList.toggle('on',!on);$('#v3d').classList.toggle('on',on&&!bldView);$('#vbld').classList.toggle('on',on&&bldView);$('#main').classList.toggle('bldmode',on&&bldView);$('#v3').hidden=!on;if(!(on&&bldView))bldLabels(null);
   if(on){if(tool!=='select'&&tool!=='place'&&tool!=='paint'&&tool!=='walltype')setTool('select');closePops();size3D();const sg=sig3D();if(T3.sig3d!==sg||!T3.group||!T3.group.children.length){T3.framed=false;build3D()}else{/* the same scene: put back the Building view's floor labels (taken off when the view closed), and show a selection made in 2D */if(bldView&&T3.bldPick)bldLabels(T3.bldPick);sel3DApply()}if(!T3.raf)T3.loop()}else render();
-  sectionBar();sunBar();d3Sync();bxKeyDraw();
+  sectionBar();sunBar();d3Sync();bxKeyDraw();suScenesBar();
   updateHint();
 }
 $('#v2d').addEventListener('click',()=>setView('2d'));$('#b-view').addEventListener('click',()=>{if(WALK.on)walkStop();if(bldView)return setView('2d');set3D(!is3D)});$('#v3d').addEventListener('click',()=>setView('3d'));$('#vbld').addEventListener('click',()=>{if(BV.campus){BV.campus=false;const c=$('#v3-campus');if(c)c.checked=false;if(bldView&&is3D){T3.framed=false;build3D();campSync();return}}setView('bld');campSync()});
@@ -401,4 +401,4 @@ $('#vcamp').addEventListener('click',()=>{if(!campAny())return;try{campusAutoPla
 ['v2d','v3d','b-walk'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('click',()=>setTimeout(campSync,0))});addEventListener('resize',()=>{try{campSync()}catch(e){}});
 /* the selection is kept through Building view (it picks floors, not objects) and is still there when you come back */
 function setView(v){walkPickOff();if(v!=='2d'&&!d3Ok(v==='bld'||roofMode?'bld':'floor',()=>setView(v)))return;if(WALK.on)walkStop(true);
-  if(v==='2d')return set3D(false);const was=bldView;bldView=v==='bld';if(bldView&&tool!=='select')setTool('select');if(is3D&&was===bldView)return;if(is3D){$('#v3d').classList.toggle('on',!bldView);$('#vbld').classList.toggle('on',bldView);$('#main').classList.toggle('bldmode',bldView);if(!bldView)bldLabels(null);T3.framed=false;build3D();updateHint();return}set3D(true)}
+  if(v==='2d')return set3D(false);const was=bldView;bldView=v==='bld';if(bldView&&tool!=='select')setTool('select');if(is3D&&was===bldView)return;if(is3D){$('#v3d').classList.toggle('on',!bldView);$('#vbld').classList.toggle('on',bldView);$('#main').classList.toggle('bldmode',bldView);if(!bldView)bldLabels(null);T3.framed=false;build3D();updateHint();suScenesBar();return}set3D(true)}

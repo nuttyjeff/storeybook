@@ -149,7 +149,7 @@ svg.addEventListener('pointerdown',ev=>{
     if(dbl&&tool==='select'&&!S.locked&&!ev.target.closest('[data-vh],[data-bh],[data-aim]')){const el=ev.target.closest('[data-id]'),w=toWorld(ev);let o=el&&byId(el.dataset.id);/* the edge of a room that follows its wall belongs to that wall */if(o&&o.t==='room'&&o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(14))o=byId(o.link)||o;
       if(o&&(o.t==='wall'||(o.t==='room'&&!o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(8)))&&insertCorner(o,w)){lastDown=null;drag=null;ev.preventDefault();return}}
     if(dbl&&tool==='select'&&pinId){lastDown=null;drag=null;clearTimeout(lpTimer);pointers.delete(ev.pointerId);ev.preventDefault();openPin(pinId);return}
-    if(dbl&&!polyPts&&!calib&&!detBox&&!walkPick&&(tool==='select'||tool==='room')){const hit=dblTarget(ev);if(hit){lastDown=null;drag=null;ev.preventDefault();
+    if(dbl&&!polyPts&&!calib&&!detBox&&!walkPick&&(tool==='select'||tool==='room')&&!(ev.target.closest&&ev.target.closest('[data-roth]'))){const hit=dblTarget(ev);if(hit){lastDown=null;drag=null;ev.preventDefault();
       if(typeof SU!=='undefined'&&SU&&suOn()&&grpKey(hit)&&SU.gctx!==grpKey(hit)&&tool==='select'){suGroupEnter(grpKey(hit));return}
       if(isBlk(hit)){blkEnter(hit);return}if(hit.t==='room')renameRoom(hit);else if(hit.t==='item')renameItem(hit);else{setSel([hit.id]);showTab('sel');focusLabelText()}return}}}
   capPtr(svg,ev.pointerId);

@@ -103,6 +103,9 @@ function annotateInfo(root){if(!root)return;addSteppers(root);root.querySelector
 function renderInspector(){fireSel();if(multiMode)multiSync();{const bd=$('#b-del');if(bd)bd.disabled=!(sel.size||pinSel||(secSel===true&&S.section)||(secSel==='b'&&secB()))}
   const el=$('#p-sel');if(el.hidden)return;
   if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  inspFill(el)}
+/* what Details holds now, written into el: the panel itself, or a loose element that is only read (edFresh, below) */
+function inspFill(el){
   if(tool==='carp'){el.innerHTML=carpToolHTML();return}if((tool==='path'||tool==='paved')&&!(polyPts&&polyPts.length)){el.innerHTML=pvToolHTML();return}
   if(tool==='trunk'){el.innerHTML=svcToolHTML();return}
   if(tool==='beam'){el.innerHTML=beamToolHTML();return}
@@ -173,7 +176,44 @@ let editSession=false,edWall=null,edFirst=null;
 function edKeep(o){if(!edWall||edWall.o!==o)edWall={o,pts:clone(o.pts),ops:S.objs.filter(x=>isOpening(x)||isWallMount(x)).map(x=>[x,x.x,x.y,x.r])};else edWall.ops.forEach(([x,a,b,r])=>{x.x=a;x.y=b;x.r=r});return edWall.pts}
 $('#p-sel').addEventListener('focusin',e=>{if(e.target.matches('[data-f]'))editSession=false});
 /* no number field takes a value beyond the plan limit: the field goes back to what it showed and says why */
-['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='number'||t.value==='')return;const n=parseFloat(t.value);if(isFinite(n)&&Math.abs(n)<=LIM)return;if(!isFinite(n)&&!/e\d{3,}/i.test(t.value))return;e.stopImmediatePropagation();t.value=t.defaultValue;toast('That number is too large. The limit is 10,000,000')},true));
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='number'||t.value==='')return;const n=parseFloat(t.value);if(isFinite(n)&&Math.abs(n)<=LIM)return;if(!isFinite(n)&&!/e\d{3,}/i.test(t.value))return;e.stopImmediatePropagation();const mine=edNum(t);t.value=mine&&t._was!=null?t._was:t.defaultValue;/* a figure on the way to it may be in the plan already (9,999,999 of 99,999,999): that goes back too */if(mine&&ev==='input'){edBack(t);t._lim=performance.now()}toast('That number is too large. The limit is 10,000,000')},true));
+/* ---- the number boxes of Details ----
+   A size is typed as in the Measurements box: 6000, 6m, 600cm or 6000mm (SU_NUM, 390-sketchup.js). A number box of the browser drops letters, so 6m was read as 6 mm: at the first
+   letter the box takes text until Enter, Tab or a press elsewhere, then it is a number box again with the figure in mm. What cannot be read is refused in words, and the figure from
+   before the typing comes back, in the plan as well. t._was: what the box held when it was entered, or after the last figure that was taken */
+const edNum=t=>!!t&&t.tagName==='INPUT'&&(t.type==='number'||!!t._u)&&!!t.closest('#p-sel'),edTxt=t=>{const l=t.closest('label');let s='';if(l)l.childNodes.forEach(n=>{if(n.nodeType===3)s+=n.textContent});return s.trim()},edMm=t=>/\(mm\b/.test(edTxt(t)),edName=t=>edTxt(t).replace(/\s*\([^)]*\)\s*$/,'')||'The figure';
+/* a length as typed, in mm; NaN when it cannot be read. 6,000 and 6 000 are read as they always were */
+function edRead(s){s=String(s||'').trim().replace(/[\u00a0\u202f]/g,' ');if(/^-?\d{1,3}([, ]\d{3})+(?!\d)/.test(s))s=s.replace(/^-?\d{1,3}([, ]\d{3})+/,m=>m.replace(/[, ]/g,''));const m=s.match(new RegExp('^\\+?'+SU_NUM+'$','i'));if(m)return suMm(m[1],m[2]);return s!==''&&isFinite(+s)?+s:NaN}
+/* the box shows its old figure again: so does the plan, and a step of Undo that changed nothing is dropped */
+function edBack(t){t.dispatchEvent(new Event('input',{bubbles:true}));if(!editSession)return;editSession=false;const o=selList()[0];if(o&&/^op\./.test(t.dataset.f||'')&&past.length)try{/* a part that had no figure of its own has none again */const q=JSON.parse(past[past.length-1]).objs.find(x=>x.id===o.id);if(q&&q.op)o.op=q.op;else if(q)delete o.op}catch(e){}edDrop()}
+const edDrop=()=>{if(!past.length)return;const p=past[past.length-1];let q=snapState();/* the floor may have been put away in the building while the figure was half typed */if(p!==q&&S.bld&&!roofMode){syncFloorOut(S);q=snapState()}if(p===q)pastBytes-=past.pop().length};
+const edAt=v=>v===''||v==null?'empty':'at '+(isFinite(+v)?(+v).toLocaleString('en-US',{maximumFractionDigits:3}):v);
+function edUnit(t){if(!t._u)return;const s=t.value;t._u=0;t.type='number';const n=edRead(s),was=t._was!=null?t._was:t.defaultValue;if(!isFinite(n)){t.value=was;edBack(t);toast(`${edName(t)}: "${s.trim().slice(0,20)}" cannot be read. Type a number in mm, or with mm, cm or m after it. It stays ${edAt(was)}`);return}
+  /* the browser has nothing to undo in a box the app filled in: Ctrl+Z straight after means the step this figure made (t._nz 1), or, where no step was made (the settings of a tool), the figure from before (t._nz 2) */const h=past.length-(editSession?1:0);
+  t.value=n;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})));if(num(t.value,NaN)!==num(was,NaN)){t._nz=past.length>h?1:2;t._nw=was}}
+document.addEventListener('input',e=>{if(e.isTrusted&&e.target._nz)e.target._nz=0},true);
+addEventListener('keydown',e=>{const t=e.target;if(!t||!t._u&&!t._nz||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z')return;e.preventDefault();e.stopImmediatePropagation();const z=t._nz;t._nz=0;
+  if(t._u){t._u=0;t.type='number';t.value=t._was!=null?t._was:t.defaultValue;edBack(t)}else if(z===1){t.blur();undo()}else{t.value=t._nw;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})))}},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(edNum(t)&&!t._u){t._was=t.value;t._nz=0}});
+['keydown','pointerdown'].forEach(k=>addEventListener(k,e=>{const t=e.target;if(t&&t._lim&&(k==='pointerdown'||!/^\d$/.test(e.key)))t._lim=0},true));
+document.addEventListener('beforeinput',e=>{const t=e.target,d=e.data;if(t&&t.type==='number'&&t._lim&&performance.now()-t._lim<700&&edNum(t)){/* the rest of a figure that was too large, still being typed */t._lim=performance.now();if(d)e.preventDefault();return}
+  if(!d||!e.cancelable||!edNum(t)||t._u||!/[^\d.eE+-]/.test(d)||!edMm(t))return;e.preventDefault();const v=t.value,all=d.length>1&&isFinite(edRead(d))||!!v&&String(getSelection())===v;t._u=1;t.type='text';t.value=all||t.validity.badInput?d:v+d;t.setSelectionRange(t.value.length,t.value.length)},true);
+/* while it holds text nothing else hears of it; it is read once, on the way out */
+['input','change','focusout','keydown'].forEach(k=>addEventListener(k,e=>{const t=e.target;if(!t||!t._u||!e.isTrusted)return;if(k==='input'||k==='change')e.stopImmediatePropagation();if(k==='change'||k==='focusout'||k==='keydown'&&e.key==='Enter'){if(k==='keydown')e.preventDefault();edUnit(t)}},true));
+addEventListener('pointerdown',e=>{const t=document.activeElement;if(t&&t._u&&e.target!==t)edUnit(t)},true);
+/* what the panel would hold if it were drawn again, without drawing it: the box that is being left and the control being pressed stay */
+const edFresh=()=>{const d=document.createElement('div');inspFill(d);return d};
+/* after a figure is taken: the lines beside the boxes (area, perimeter, lengths) follow it, and a box that shows a figure the plan did not take goes back to the one it holds, in words */
+function edAfter(t){const l=selList(),el=$('#p-sel'),key=['data-f','data-arrf','data-st','data-ct'].find(k=>t.hasAttribute(k)),own=key==='data-f'||key==='data-arrf';if(!key||own&&(l.length!==1||isBlk(l[0]))||!t.isConnected||!el.contains(t))return;let d;try{d=edFresh()}catch(e){console.error(e);return}
+  const f=t.getAttribute(key),B=(p,q)=>[...p.querySelectorAll(`input[type=number][${key}="${q||f}"]`)],nw=B(d)[B(el).indexOf(t)];
+  if(t.type==='number'&&nw&&nw.value!==t.value){const v=nw.value,a=num(t.value,NaN),b=num(v,NaN),was=t._was!=null?t._was:t.defaultValue,lo=t.min,hi=t.max;
+    if(!isFinite(a)||a===0&&v===''||Math.abs(a-b)<=1){if(!isFinite(a))t.value=v}
+    else{const lim=lo!==''&&hi!==''?`goes from ${fmt(+lo)} to ${fmt(+hi)}`:lo!==''&&a<+lo?`cannot be less than ${fmt(+lo)}`:hi!==''&&a>+hi?`cannot be more than ${fmt(+hi)}`:a===0?'cannot be 0':a<0?'cannot be less than 0':`cannot be ${fmt(a)}`;
+      /* a few are held at their limit, as before; any other keeps what it had */if(/^(fc|tilt|rows|cols)$/.test(f)&&a>=1){t.value=v;toast(`${edName(t)} ${lim}. It is ${fmt(b)} now`)}else{t.value=was;if(key!=='data-arrf'&&b!==num(was,NaN)){editSession=own;edBack(t);d=edFresh()}toast(`${edName(t)} ${lim}. It stays ${edAt(was)}`)}}}
+  if(key==='data-f')edDrop();t._was=t.value;if(!own)return;
+  /* another box of the same object that this one moves, such as the two sides of a round riser */d.querySelectorAll('input[type=number][data-f]').forEach(n=>{const f2=n.dataset.f,i=[...d.querySelectorAll(`input[type=number][data-f="${f2}"]`)].indexOf(n),o=[...el.querySelectorAll(`input[type=number][data-f="${f2}"]`)][i];if(o&&o!==t&&o!==document.activeElement&&o.value!==n.value)o.value=n.value});
+  const Q='dl.kv,p.big,p.muted,.migbox>p',A=[...el.querySelectorAll(Q)],N=[...d.querySelectorAll(Q)];if(A.length===N.length)A.forEach((p,i)=>{if(p.id||p.querySelector('input,button,select')||p.innerHTML===N[i].innerHTML)return;p.innerHTML=N[i].innerHTML;const m=p.parentElement;if(m.matches('.migbox'))m.className=N[i].parentElement.className})}
+/* the boxes of a tool that is on (services, carpentry): after the tool has read them */document.addEventListener('change',e=>{const t=e.target;if(edNum(t)&&(t.dataset.st||t.dataset.ct))edAfter(t)});
 $('#p-sel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-turn]')){e.preventDefault();const b=$('#p-sel [data-act=turn]');if(b)b.click()}});
 $('#p-sel').addEventListener('input',e=>{
   if(e.target.matches('[data-paintwheel]')){P.paintCol=e.target.value;savePrefs();updateHint();const pc=$('#p-sel .pcustom');if(pc)pc.style.background=e.target.value;$$('#p-sel .psw').forEach(x=>x.classList.toggle('on',x.dataset.paintc&&x.dataset.paintc.toLowerCase()===e.target.value.toLowerCase()));return}
@@ -218,12 +258,12 @@ $('#p-sel').addEventListener('input',e=>{
   markDirty();clashDirty=true;render();if(isCCTV(o))schedulePOV();schedule3D();
 });
 /* the figures that cannot be below zero, by the name on their box */
-const ED_MIN={w:'Width',d:'Depth',rw:'Width',rd:'Depth',h:'Height',seats:'Seats',rate:'Unit rate',cf:'Clear in front',cb:'Clear behind',sill:'Sill height',th:'Thickness',len:'Length',a:'Leg width',z:'Height above the floor',size:'Text size'},edMin=(o,f)=>!!o&&!!ED_MIN[f]&&!(o.t==='trunk'||isDev(o)||isRiser(o)||isOut(o)||isBeam(o)||isCarp(o)||(f==='a'&&o.shape!=='L'));
+const ED_MIN={w:'Width',d:'Depth',rw:'Width',rd:'Depth',h:'Height',seats:'Seats',rate:'Unit rate',cf:'Clear in front',cb:'Clear behind',sill:'Sill height',th:'Thickness',len:'Length',a:'Leg width',z:'Height above the floor',size:'Text size'},edMin=(o,f)=>!!o&&!!ED_MIN[f]&&!(o.t==='trunk'||isDev(o)||isRiser(o)||isBeam(o)||isCarp(o)||(f==='a'&&o.shape!=='L'));
 $('#p-sel').addEventListener('change',e=>{
-  {const t=e.target,f=t.dataset&&t.dataset.f,o=selList().length===1?selList()[0]:null,n=num(t.value,NaN);if(t.type==='number'&&edMin(o,f)&&(n<0||n===0&&/^(w|d|rw|rd|th|len|size)$/.test(f))){const b=f==='rw'||f==='rd'?bboxPts(o.pts):null,was=b?r1(f==='rw'?b.x1-b.x0:b.y1-b.y0):o[f]!=null&&typeof o[f]!=='object'?r1(o[f]):f==='rate'?'':t.defaultValue;t.value=was;toast(`${ED_MIN[f]} cannot be ${n<0?'less than 0':'0'}. It stays ${was===''?'empty':'at '+(typeof was==='number'?fmt(was):was)}`)}}
+  {const t=e.target,f=t.dataset&&t.dataset.f,o=selList().length===1?selList()[0]:null,n=num(t.value,NaN);if(t.type==='number'&&edMin(o,f)&&(n<0||n===0&&/^(w|d|rw|rd|th|len|size)$/.test(f))){const b=f==='rw'||f==='rd'?bboxPts(o.pts):null,was=b?r1(f==='rw'?b.x1-b.x0:b.y1-b.y0):o[f]!=null&&typeof o[f]!=='object'?r1(o[f]):f==='rate'?'':t.defaultValue;t.value=was;toast(`${f==='th'&&o.site?'Width':ED_MIN[f]} cannot be ${n<0?'less than 0':'0'}. It stays ${was===''?'empty':'at '+(typeof was==='number'?fmt(was):was)}`)}}
   {const f=e.target.dataset&&e.target.dataset.f,l=selList(),o=l.length===1?l[0]:null;if(o&&o.t==='room'&&(f==='rw'||f==='rd')&&confRsField(o,f,num(e.target.value,NaN))){editSession=false;e.target.blur();render();renderInspector();schedule3D();return}}
-  if(e.target.matches('[data-arrf]')){const l=selList();if(l.length===1&&l[0].arr){const k=e.target.dataset.arrf;let v=num(e.target.value,NaN);if(!isFinite(v))return;if((k==='rows'||k==='cols')){v=Math.max(1,Math.min(200,v|0))}else if((k==='w'||k==='d')&&v<1)return;editArray(l[0],{[k]:v})}return}
-  if(e.target.matches('[data-f]')){editSession=false;const a=document.activeElement;if(e.target.tagName==='SELECT')renderInspector()}});
+  if(e.target.matches('[data-arrf]')){const l=selList();if(l.length===1&&l[0].arr){const k=e.target.dataset.arrf;let v=num(e.target.value,NaN);if(!isFinite(v))return edAfter(e.target);if(k==='rows'||k==='cols'){if(v<1)return edAfter(e.target);v=Math.min(200,v|0)}else if((k==='w'||k==='d')&&v<1)return edAfter(e.target);editArray(l[0],{[k]:v});edAfter(e.target)}return}
+  if(e.target.matches('[data-f]')){editSession=false;const a=document.activeElement;if(e.target.tagName==='SELECT')renderInspector();else if(e.target.type==='number')edAfter(e.target)}});
 /* leaving a field redraws the panel, but not when the user has just pressed something else in the panel: on browsers where a click does not move the focus (Safari, iPad) that redraw threw away the control being pressed, so a colour picked in the colour dialog was lost */
 let pselDown=0;$('#p-sel').addEventListener('pointerdown',()=>{pselDown=performance.now()},true);
 $('#p-sel').addEventListener('focusout',e=>{setTimeout(()=>{if(performance.now()-pselDown<700)return;if(!$('#p-sel').contains(document.activeElement))renderInspector()},0)});
