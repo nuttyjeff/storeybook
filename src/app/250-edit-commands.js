@@ -82,19 +82,23 @@ function deleteAction(){if(secSel&&S.section){secDelete(secSel==='b'?'b':'a');re
   if(pinSel){checkpoint();S.pins=(S.pins||[]).filter(p=>p.id!==pinSel);pinSel=null;markDirty();render();renderInspector();if(!$('#p-notes').hidden)renderNotes();toast('Pin deleted');return}
   delTold()}
 /* the Delete key, and Delete on a right-click */function delTold(){if(!sel.size)return;const held=selList().some(fixed);/* the padlock's message stays up when it held something back */if(deleteSel()&&!held)toast('Deleted'+delWith)}
-/* the doors and windows of the drawn walls that go: they go too, or they stood in the air and were still counted. One that also sits in a wall or on a room's edge that stays, stays. delWith says so in the message */
+/* the doors and windows of the drawn walls that go, and of the walls a room that goes draws itself: they go too, or they stood in the air and were still counted. One that also sits in a wall or on a room's edge that stays, stays. delWith says so in the message */
 let delWith='';
-function wallsOwn(l,gone){const W=l.filter(o=>o.t==='wall'&&!o.site);if(!W.length)return[];const R=S.objs.filter(o=>o.t==='room'&&!o.nowall&&o.pts&&!gone.has(o.id));
+function wallsOwn(l,gone){const W=l.filter(o=>o.t==='wall'&&!o.site||o.t==='room'&&!o.nowall&&o.pts);if(!W.length)return[];const R=S.objs.filter(o=>o.t==='room'&&!o.nowall&&o.pts&&!gone.has(o.id));
   return openingsOf(W,gone).filter(o=>isOpening(o)&&!fixed(o)&&!R.some(r=>r.pts.some((p,i)=>segDist(o.x,o.y,p,r.pts[(i+1)%r.pts.length])<=Math.max(150,(P.wall||0)/2+(o.d||0)/2))))}
 function delSay(l){const d=l.filter(isDoorish).length,w=l.length-d,n=(c,t)=>c?[c+' '+t+(c>1?'s':'')]:[];return l.length?', with '+n(d,'door').concat(n(w,'window')).join(' and '):''}
 /* how many went. The padlock holds rooms and walls picked with other things as well (a group, Select all) */
-function deleteSel(kit){const all=selList(),l=all.filter(o=>!fixed(o));if(l.length<all.length)lockMsg();if(!l.length)return 0;checkpoint();const gone=new Set(l.map(o=>o.id));if(kit){const K=l.concat(wallRooms(l).filter(o=>!fixed(o)));K.concat(roomKit(K)).forEach(o=>gone.add(o.id))}const own=wallsOwn(l,gone);own.forEach(o=>gone.add(o.id));delWith=delSay(own);const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector();return gone.size}
+function deleteSel(kit){const all=selList(),l=all.filter(o=>!fixed(o));if(l.length<all.length)lockMsg();if(!l.length)return 0;checkpoint();const gone=new Set(l.map(o=>o.id));if(kit){const K=l.concat(wallRooms(l).filter(o=>!fixed(o)));K.concat(roomKit(K)).forEach(o=>gone.add(o.id))}const own=wallsOwn(l,gone);own.forEach(o=>gone.add(o.id));delWith=delSay(own);const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes the room and the openings in its walls: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector();return gone.size}
 let clip=null,pasteN=0;
 function copySel(){let l=selList();if(!l.length)return false;l=l.concat(wallRooms(l));l=l.concat(roomKit(l));clip=homesPack(clone(l));pasteN=0;store.set('osk-clip',JSON.stringify(clip));toast(`Copied ${l.length} ${l.length===1?'object':'objects'}`);return true}
 /* a room copied with the closed wall it follows: 500 mm off, that wall lay across the first one, and both rooms were cut up along it before the copy could be moved. It stands beside it instead */
 function pasteClear(c,dx,dy){const W=c.filter(o=>o.t==='wall'&&o.closed&&!o.site&&c.some(r=>r.t==='room'&&r.link===o.id));if(!W.length)return[dx,dy];const b=unionBox(W),old=S.objs.filter(o=>(o.t==='room'||o.t==='wall'&&!o.site)&&o.pts).map(objBox),
   /* free: no room or wall lies across it. One that has the copy wholly inside is not across */free=(x,y)=>!old.some(q=>q.x0<b.x1+x&&q.x1>b.x0+x&&q.y0<b.y1+y&&q.y1>b.y0+y&&!(q.x0<b.x0+x&&q.x1>b.x1+x&&q.y0<b.y0+y&&q.y1>b.y1+y));if(free(dx,dy))return[dx,dy];
   const step=Math.ceil((b.x1-b.x0+500)/500)*500;for(let k=1;k<=80;k++)if(free(step*k,0))return[step*k,0];return[dx,dy]}
+/* a stair, lift, riser or column pasted on a floor outside the floors it runs through: its nearer end comes to this floor. It was drawn here, and at the next change of floor it was gone from it (31 Dec 2026). What to say, or '' */
+function pasteReach(l){const b=S.bld;if(!b||roofMode)return'';const i=b.levels.indexOf(bldLevel(S)),L=b.levels,nm=levelNames(b),W=l.filter(o=>isBldObj(o)&&!isSite(o)&&!coreOn(b,o,i));if(!W.length)return'';
+  W.forEach(o=>{const[lo,hi]=coreRange(b,o);if(o.from)o.from=L[Math.min(lo,i)].id;if(o.to)o.to=L[Math.max(hi,i)].id});const[lo,hi]=coreRange(b,W[0]);
+  return W.length>1?`${W.length} of the things pasted did not reach ${nm[L[i].id]}. They run on to it now: see From and To in Details`:`${W[0].label||W[0].name||'It'} did not reach ${nm[L[i].id]}. It runs from ${nm[L[lo].id]} to ${nm[L[hi].id]} now: see From and To in Details`}
 function pasteClip(atCursor){
   let c=clip;if(!c){try{c=JSON.parse(store.get('osk-clip')||'null')}catch(e){}}
   if(Array.isArray(c)){const seen=new Set();c=c.map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown')}
@@ -104,7 +108,7 @@ function pasteClip(atCursor){
   if(atCursor&&inView){dx=snapV(lastW[0]-(b.x0+b.x1)/2);dy=snapV(lastW[1]-(b.y0+b.y1)/2)}else{pasteN++;dx=dy=500*pasteN;const c2=pasteClear(c,dx,dy);dx=c2[0];dy=c2[1]}
   const gmap={},smap={};const out=c.map(o=>{const n=clone(o);n.id=uid();if(n.arr)delete n.arr;if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}if(n.sg){/* the parts of one split pasted together are a split of their own */smap[n.sg]=smap[n.sg]||uid();n.sg=smap[n.sg]}moveObj(n,o,dx,dy);return n});tpFix(c.map((o,i)=>[o,out[i]]));
   /* a pasted or duplicated wall item sits on the wall it lands near, as a placed one does */if(out.every(o=>o.t==='item'))out.forEach(o=>{if(isFaceMount(o))seatWindow(o,[o.x,o.y],Math.max(600,fs(24)))});
-  addObjs(out,true,homesRenew);
+  const say=pasteReach(out);addObjs(out,true,homesRenew);if(say)toast(say);
 }
 function duplicateSel(){let l=selList();if(!l.length)return;l=l.concat(wallRooms(l));l=l.concat(roomKit(l));const keep=clip;clip=homesPack(clone(l));pasteN=0;pasteClip(false);clip=keep}
 function groupSel(){const l=selList();if(l.length<2)return toast('Select two or more objects to group');checkpoint();suGroupIds(l,uid());render();renderInspector();toast('Grouped')}
