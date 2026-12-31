@@ -12,7 +12,7 @@ function saveRoof(){if(S&&S.bld)S.bld.roofFit=clone(S.objs)}
 function exitRoof(){if(!roofMode)return;suLeave();saveRoof();roofMode=false;roofRefObjs=[];syncFloorIn(S);sel.clear();clashDirty=true}
 function switchFloor(id,keepWalk){lineKeep();ensureBld(S);const b=S.bld;
   if(id==='roof'){if(roofMode)switchFloor(b.active);else enterRoof();return}
-  if(roofMode){exitRoof();if(id===b.active){render();renderInspector();renderFloorUI();if(is3D&&T3)build3D();return}}
+  if(roofMode){exitRoof();if(id===b.active){render();renderInspector();renderFloorUI();cmpAgain();if(is3D&&T3)build3D();return}}
   if(id===b.active){renderFloorUI();return}const from=bldLevel(S),to=b.levels.find(l=>l.id===id);if(!to)return;suLeave();
   if(WALK.on&&!keepWalk)walkStop(true);WALK.roof=false;if(tool!=='select')setTool('select');syncFloorOut(S);
   b.active=id;syncFloorIn(S);sel.clear();clashDirty=true;
@@ -87,7 +87,7 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
   if(['addL','addB','dupl'].includes(a))checkpoint();
   /* up / down buttons do what dragging the row does (drag needs a mouse) */
   if(a==='lvup'||a==='lvdn'){const disp=b.levels.slice().reverse(),i=disp.indexOf(l),j=a==='lvup'?i-1:i+1;if(j<0||j>=disp.length)return toast(a==='lvup'?'Already the top floor':'Already the lowest floor');if(a==='lvup')reorderLevel(l.id,disp[j].id,false);else reorderLevel(l.id,disp[j].id,true);renderBldPanel();return}
-  if(a==='addL'){const W=flrWatch(b),n={id:uid(),kind:'L',unique:false,fit:[],names:{}};b.levels.push(n);W();bldChanged();toast(`${levelNames(b)[n.id]} added with the typical layout`)}
+  if(a==='addL'){/* a designed building has every floor of its own and no shared layout to give */const none=b.levels.every(l=>l.unique)&&!(b.typical||[]).some(o=>o.t==='room'||o.t==='wall'),W=flrWatch(b),n={id:uid(),kind:'L',unique:false,fit:[],names:{}};b.levels.push(n);W();bldChanged();toast(levelNames(b)[n.id]+(none?' added, empty: the building has no typical layout. Duplicate on a floor makes a copy of it':' added with the typical layout'))}
   else if(a==='addB'){const n={id:uid(),kind:'B',unique:false,fit:[],names:{}};b.levels.unshift(n);bldChanged();toast(`${levelNames(b)[n.id]} added. Basements often need their own layout: use Make unique.`)}
   else if(a==='dupl'){const i=b.levels.indexOf(l),W=flrWatch(b),n=flrCopy(l),/* what ran to the top floor by name runs to the copy on top of it */up=i===b.levels.length-1?(b.cores||[]).concat(S.objs).filter(c=>c.to===l.id&&!isSite(c)&&coreRange(b,c)[1]===i):[];b.levels.splice(i+1,0,n);up.forEach(c=>{c.to=n.id});W({[n.id]:l.id});
     bldChanged();const sh=flrShort(b,[n.id])[0];toast(`${nm[l.id]} duplicated as ${levelNames(b)[n.id]}${l.unique?' (its own walls and rooms copied)':' (typical layout, fit-out copied)'}${sh?'. '+sh:''}`)}

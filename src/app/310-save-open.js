@@ -7,7 +7,7 @@ function planText(){syncFloorOut(S);
   out.objs=X?baseObjs.concat(X.open):baseObjs;if(X)out.bld=X.bld;delete out.extraObjs;
   return JSON.stringify(out)}
 /* a file takes a moment to write, and another tab may be on screen by then: the file and its mark belong to the tab that was saved (26 Dec 2026: the other plan was marked saved, and this one lost its file) */
-async function savePlan(asNew){const t=curTab,P0=S,ed=t.edN||0,here=()=>t===curTab,hOf=()=>here()?fileHandle:t.fileHandle,hSet=h=>{if(here())fileHandle=h;else t.fileHandle=h};
+async function savePlan(asNew){nameKeep();const t=curTab,P0=S,ed=t.edN||0,here=()=>t===curTab,hOf=()=>here()?fileHandle:t.fileHandle,hSet=h=>{if(here())fileHandle=h;else t.fileHandle=h};
   const autoSnap=P.snapOnSave?snapTake('Save '+new Date().toLocaleString(),true):null;
   const name=(S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+'.json';keptPins();const F=fileText(curTab,planJSON()),text=F.text,kept=keptPre(S),rev=PLAN_REV,
     /* the mark follows what the file holds: a change made, or accepted, while it was being written is not in it */done=()=>{F.done();if(kept)kept.pre.dirty=false;if(here()){if(PLAN_REV===rev)dirty=false}else if((t.edN||0)===ed)t.dirty=false},also=kept?'. '+KEPT_SAY:'';
@@ -30,6 +30,7 @@ $('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
     if(o&&o.campus&&Array.isArray(o.plans)){CAMP.adding=false;campusOpenText(o,name||'the campus file');campusUI();return true}
     if(o&&typeof o==='object'&&!planSizeOk(o,o.name||name,stored)){CAMP.adding=false;return}
     const filed=o&&o.filed;if(o)delete o.filed;const m=migratePlan(o);/* a file from before the wall thickness was kept in the plan: 150 mm, and said once; one kept in this browser had this browser's */const noT=m.plan.wallT===undefined;if(noT)m.plan.wallT=stored?P.wallNew:WALL_T;const tSay=noT&&!stored&&m.plan.bld&&(m.plan.objs.some(q=>q.t==='room'&&!q.nowall)||m.plan.bld.levels.some(l=>(l.base||[]).some(q=>q.t==='room'&&!q.nowall)))?`This file does not say how thick its room walls are, so ${WALL_T} mm is used. Change it in Settings; it is saved in the file from now on.`:'';if(tSay&&m.notes.length)m.notes.push(tSay);if(!o.name)m.plan.name=name.replace(/\.json$/i,'');
+    if(OPEN_SAID)OPEN_SAID.push(...(m.notes.length?m.notes.concat(m.fileV<PLAN_V?oldSay(m.fileV):[]):tSay?[tSay]:[]));
     if(!stored&&!more&&!CAMP.adding&&fileOnTab(m,handle,tSay))return true;
     lineKeep();leaveRoof();if(!curUntouched()||curTab.inSite)newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);
     if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}

@@ -152,6 +152,7 @@ function buildArray(template,def,arrId,th){
   return out;
 }
 function makeColArray(base,rows,cols,gx,gy){
+  /* a turned item is spaced by the room it takes as it stands, as a row dragged out of the Library is */if(base.t==='item'&&base.r){const b=objBox(base);gx+=b.x1-b.x0-base.w;gy+=b.y1-b.y0-base.d}
   checkpoint();const tmpl=clone(base);const def={rows,cols,gx,gy,w:base.w,d:base.d,ox:base.x,oy:base.y};
   S.objs=S.objs.filter(o=>o.id!==base.id);const out=buildArray(tmpl,def);out.forEach(o=>S.objs.push(o));
   clashDirty=true;sel=new Set(out.map(o=>o.id));render();renderInspector();toast(`Array of ${out.length} created — edit it any time in Details`);
@@ -176,8 +177,8 @@ function arraySel(rows,cols,gx,gy,group){
   const l=selList();if(!l.length)return;rows=Math.max(1,rows|0);cols=Math.max(1,cols|0);if(rows*cols<2)return toast('Set more than one row or column');if(rows*cols>2000)return toast('That is more than 2,000 copies');
   if(l.length===1&&!l[0].arr){makeColArray(l[0],rows,cols,gx,gy);return;}
   const b=unionBox(l),px=b.x1-b.x0+gx,py=b.y1-b.y0+gy;const out=[];const g=group?uid():null;
-  if(group)suGroupIds(l,g,true);
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(!r&&!c)continue;const gmap={},pr=[];l.forEach(o=>{const n=clone(o);n.id=uid();if(group){n.gid=g;if(n.cmi)n.cmi=gmap[n.cmi]=gmap[n.cmi]||uid()}else if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}moveObj(n,o,c*px,r*py);out.push(n);pr.push([o,n])});tpFix(pr)}
-  addObjs(out,false);sel=new Set(l.map(o=>o.id).concat(out.map(o=>o.id)));render();renderInspector();toast(`Added ${out.length} copies`);
+  /* after the step for Undo is taken, or the group stayed on the first ones */addObjs(out,false,()=>{if(group)suGroupIds(l,g,true);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(!r&&!c)continue;const gmap={},pr=[];l.forEach(o=>{const n=clone(o);n.id=uid();if(group){n.gid=g;if(n.cmi)n.cmi=gmap[n.cmi]=gmap[n.cmi]||uid()}else if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}moveObj(n,o,c*px,r*py);out.push(n);pr.push([o,n])});tpFix(pr)}});
+  sel=new Set(l.map(o=>o.id).concat(out.map(o=>o.id)));render();renderInspector();toast(`Added ${out.length} copies`);
 }
 

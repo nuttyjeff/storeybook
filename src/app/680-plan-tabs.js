@@ -16,6 +16,7 @@ function applyTab(t){
   /* whatever the caller did, the plan coming on screen is never opened as a roof */if(roofMode){roofMode=false;roofRefObjs=[]}
   /* an AI preview belongs to the plan it was made on: it is parked with that tab and comes back with it */
   if(curTab&&curTab!==t&&AI.pending){curTab.aiPend=AI.pending;AI.pending=null;if(cmp&&cmp.snapId==null)cmp=null}
+  /* so does a comparison with a snapshot, which is one of that plan's own */if(curTab&&curTab!==t&&cmp&&cmp.snapId!=null)cmp=null;
   /* a line in the plan of a tab that has gone goes with it: put down now, it stored that tab again */if(curTab&&!tabs.includes(curTab))polyPts=null;
   if(WALK.on)walkStop(true);if(tool!=='select')setTool('select');calib=null;detBox=false;underMove=false;if(walkPick)walkPickEnd();
   /* hidden objects, an open group and the last typed-over step belong to the plan being left */if(typeof SU!=='undefined'&&SU){if(SU.gctx)try{suGroupLeave()}catch(e){}SU.gctx=null;SU.cedit=null;SU.last=null;SU.typed='';SU.fut=null;if(curTab&&curTab!==t){curTab.suHidden=SU.hidden;SU.hidden=t.suHidden||new Set();SU.views=[]}}
@@ -98,7 +99,7 @@ function notesTold(pid,N){let o=null;try{o=JSON.parse(store.get('osk-told'))}cat
   /* the tab and My plans each hold a copy of the plan: the later one goes on (493-plan-guard.js) */if(!fresh)tabs.forEach(planLater);PLANS.sweep();
   /* a plan whose tab had no room in the browser's storage is in My plans: it says so, with the way there */lostIds().forEach(pid=>{if(planTab(pid))return;PLANS.get(pid).then(r=>{if(!r)return lostPlan(pid,false);if(!planTab(pid))keepSay('lost'+pid,`"${r.name}" was open when this browser had no room left for its tab. All of it is in My plans`,null,['Open it',()=>openStoredPlan(pid)])}).catch(e=>console.warn('plan store',e))});
   {const f=keepDone;keepDone=function(id){if(/^lost/.test(id))lostPlan(id.slice(4),false);return f.apply(this,arguments)}}
-  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);tabs.forEach(t=>{if(t===curTab||t.owes)saveTabData(t,t!==curTab?t.S:AI.pending?AI.pending.pre.S:S,true)});/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush(true)}});
+  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){try{nameKeep()}catch(e){console.error(e)}clearTimeout(asT);tabs.forEach(t=>{if(t===curTab||t.owes)saveTabData(t,t!==curTab?t.S:AI.pending?AI.pending.pre.S:S,true)});/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush(true)}});
   $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false});
   $('#pop-save').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;$('#pop-save').hidden=true;if(b.dataset.sv==='save')$('#m-save').click();else wipeLocal()});
   $('#m-wipe').addEventListener('click',()=>{closePops();wipeLocal()});
