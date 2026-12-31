@@ -1020,6 +1020,20 @@
 },{
 "say": "put the pantry near the lifts","want": "pass","set": 6
 },{
+"say": "put in at least 2 more meeting rooms","want": ["room add Meeting room 2"],"set": 6
+},{
+"say": "throw in a couple more pantries","want": ["room add Pantry 2"],"set": 6
+},{
+"say": "a couple more pantries","want": ["room add Pantry 2"],"set": 6
+},{
+"say": "remove at least 2 meeting rooms","want": ["room remove Meeting room 2"],"set": 6
+},{
+"say": "the client does not want 2 more pantries","want": "pass","set": 6
+},{
+"say": "a handwash basin in all consultation rooms","want": "pass","set": 6
+},{
+"say": "all meeting rooms with a store","want": "pass","set": 6
+},{
 "say": "3 more mtg rms pls","want": [
 "room add Meeting room 3"
 ],"set": 7,"who": "office manager"
