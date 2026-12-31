@@ -9,7 +9,8 @@ document.addEventListener('click',e=>{const m=e.target;if(!m||!m.matches||!m.mat
 /* is a dialog in front? Every one is a .keys-modal or says aria-modal, so a new one is covered by itself (26 Dec 2026: with the brief open, Delete took a room off the plan behind it). Search and the AI assistant have rules of their own below */
 const dlgFront=()=>[...document.querySelectorAll('.keys-modal:not([hidden]),[aria-modal="true"]:not([hidden])')].find(m=>m.id!=='cmdk'&&m.id!=='ai-panel'&&m.getClientRects().length>0);
 /* a control the keyboard has walked to (not one just clicked with the mouse): Space presses it */
-const kbCtl=t=>!!(t&&t.matches&&t.matches('button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible'));
+let kbHit=null;/* the browser calls a clicked button :focus-visible as soon as any key goes down, so the one clicked is kept until the focus moves on */document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button,a,summary,[role=button]');if(b)kbHit=b},true);document.addEventListener('focusin',e=>{if(e.target!==kbHit)kbHit=null},true);
+const kbCtl=t=>!!(t&&t.matches&&t!==kbHit&&t.matches('button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible'));
 document.addEventListener('keydown',e=>{
   const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
   const mod=e.ctrlKey||e.metaKey;const k=e.key.toLowerCase();

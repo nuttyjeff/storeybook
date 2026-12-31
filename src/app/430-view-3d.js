@@ -185,7 +185,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   const arr3Off=()=>{if(!arr3)return;try{cv.releasePointerCapture(arr3.pid)}catch(err){}arr3=null;T3.controls.enabled=true;ghost3D(null)};
   v3w.addEventListener('pointerdown',e=>{if(e.target!==cv||tool!=='place'||!placeLib||WALK.on||bldView||e.button!==0)return;if(e.pointerType==='touch')return;
     if(placeLib.missing){e.stopPropagation();return toast('This set uses items that are not in the library.')}if(placeLib.shape==='window'||placeLib.shape==='fcuw')return;
-    const p=floorAt(e);if(!p)return;e.stopPropagation();e.preventDefault();const gh=ghostAt(p,e.altKey);/* a wall item goes on one at a time, onto the wall nearest the click */if(libWall(placeLib)){addObjs(gh.objs,false);build3D();return}arr3={pid:e.pointerId,gh,a:p,b:p,sx:e.clientX,sy:e.clientY,moved:false};T3.controls.enabled=false;try{capPtr(cv,e.pointerId)}catch(err){}},true);
+    const p=floorAt(e);if(!p)return;e.stopPropagation();e.preventDefault();const gh=ghostAt(p,e.altKey);/* a wall item goes on one at a time, onto the wall nearest the click */if(libWall(placeLib)){addObjs(gh.objs,true);build3D();return}arr3={pid:e.pointerId,gh,a:p,b:p,sx:e.clientX,sy:e.clientY,moved:false};T3.controls.enabled=false;try{capPtr(cv,e.pointerId)}catch(err){}},true);
   v3w.addEventListener('pointermove',e=>{if(!arr3||e.pointerId!==arr3.pid)return;e.stopPropagation();const p=floorAt(e);if(!p)return;arr3.b=p;
     if(!arr3.moved&&Math.hypot(e.clientX-arr3.sx,e.clientY-arr3.sy)>6)arr3.moved=true;if(arr3.moved){const cs=arrCopies(arr3);ghost3D(cs.flat());$('#coords').textContent=`${cs.length} × ${placeLib.name}`}},true);
   v3w.addEventListener('pointerup',e=>{if(!arr3||e.pointerId!==arr3.pid)return;e.stopPropagation();const d=arr3;arr3Off();const list=d.moved?arrCopies(d).flat():d.gh.objs;addObjs(list,false);if(d.moved)toast(`Placed ${arrCopies(d).length} × ${placeLib?placeLib.name:'item'}`);build3D()},true);
@@ -205,7 +205,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
       return}
     if(bldView){const id=bldPickAt(e);if(id){bldHover(null);/* the plan first: the building is not drawn once more on the way */setView('2d');switchFloor(id)}return}
     if(tool==='addpt'){const o=byId(addPtFor),p=floorAt(e);if(o&&p&&insertCorner(o,p,1500)){sel=new Set([o.id]);render();renderInspector();build3D();toast('Point added. Drag the dot to move it.')}else toast('Click on the line itself to add a point');return}
-    if(tool==='place'&&placeLib){const p=floorAt(e);if(!p)return;if(placeLib.missing)return toast('This set uses items that are not in the library.');const gh=ghostAt(p,e.altKey);addObjs(gh.objs,false);return}
+    if(tool==='place'&&placeLib){const p=floorAt(e);if(!p)return;if(placeLib.missing)return toast('This set uses items that are not in the library.');const gh=ghostAt(p,e.altKey);addObjs(gh.objs,true);return}
     const r=cv.getBoundingClientRect();const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,camera);
     const hit=rc.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&!o.userData.id)o=o.parent;return!!o});
     if(hit){let o=hit.object;while(o&&!o.userData.id)o=o.parent;const it=byId(o.userData.id);if(it&&!fixed(it)){const g=e.altKey?[it]:groupOf(it);if(addMod(e))g.forEach(x=>sel.has(x.id)?sel.delete(x.id):sel.add(x.id));else sel=new Set(g.map(x=>x.id))}}
