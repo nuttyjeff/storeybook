@@ -7,7 +7,7 @@ function planText(){syncFloorOut(S);
   out.objs=X?baseObjs.concat(X.open):baseObjs;if(X)out.bld=X.bld;delete out.extraObjs;
   return JSON.stringify(out)}
 /* a file takes a moment to write, and another tab may be on screen by then: the file and its mark belong to the tab that was saved (26 Dec 2026: the other plan was marked saved, and this one lost its file) */
-async function savePlan(asNew){const t=curTab,P0=S,ed=t.edN||0,here=()=>t===curTab,hOf=()=>here()?fileHandle:t.fileHandle,hSet=h=>{if(here())fileHandle=h;else t.fileHandle=h};
+async function savePlan(asNew){nameKeep();const t=curTab,P0=S,ed=t.edN||0,here=()=>t===curTab,hOf=()=>here()?fileHandle:t.fileHandle,hSet=h=>{if(here())fileHandle=h;else t.fileHandle=h};
   const autoSnap=P.snapOnSave?snapTake('Save '+new Date().toLocaleString(),true):null;
   const name=(S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+'.json';keptPins();const F=fileText(curTab,planJSON()),text=F.text,kept=keptPre(S),rev=PLAN_REV,
     /* the mark follows what the file holds: a change made, or accepted, while it was being written is not in it */done=()=>{F.done();if(kept)kept.pre.dirty=false;if(here()){if(PLAN_REV===rev)dirty=false}else if((t.edN||0)===ed)t.dirty=false},also=kept?'. '+KEPT_SAY:'';

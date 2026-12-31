@@ -51,7 +51,11 @@ $('#b-save').addEventListener('click',()=>savePlan(false));
 /* by name at the press: later files add to both (694-ai-keeps.js) */$('#b-undo').addEventListener('click',()=>undo());$('#b-redo').addEventListener('click',()=>redo());$('#b-del').addEventListener('click',()=>deleteAction());
 $('#b-lock').addEventListener('click',()=>{checkpoint();S.locked=!S.locked;if(S.locked)[...sel].forEach(id=>{const o=byId(id);if(o&&isWallish(o))sel.delete(id)});syncLock();render();renderInspector();toast(S.locked?'Rooms locked. Clicks pass through to furniture.':'Rooms unlocked')});
 function syncLock(){const b=$('#b-lock');b.classList.toggle('on',S.locked);b.setAttribute('aria-pressed',String(S.locked));b.title=S.locked?'Unlock rooms and underlay (they are locked: nothing can move them)':'Lock rooms and underlay'}
-$('#pname').addEventListener('change',e=>{checkpoint();S.name=e.target.value.trim().slice(0,NAME_MAX)||'Untitled plan';e.target.value=S.name;renderTabs()});
+$('#pname').addEventListener('change',()=>nameTake());
+/* a name typed and not entered yet (nameIn: the tab it was typed for) is taken before the plan is saved to a file or the page goes */
+var nameIn=null;$('#pname').addEventListener('input',()=>{nameIn=curTab});
+function nameTake(){const e=$('#pname'),n=e.value.trim().slice(0,NAME_MAX)||'Untitled plan';nameIn=null;if(n!==S.name){checkpoint();S.name=n}e.value=S.name;renderTabs()}
+function nameKeep(){if(nameIn&&nameIn===curTab&&document.activeElement===$('#pname'))nameTake()}
 function applyDrawers(){if(P.lib&&P.insp&&(window.innerWidth||W)<1100&&!PHONE())P.lib=false;$('#d-lib').hidden=!P.lib;$('#d-insp').hidden=!P.insp;$('#t-lib').classList.toggle('on',P.lib);$('#t-insp').classList.toggle('on',P.insp);mbarSync();/* the corner readouts stand clear of the Details drawer: place them again now and once it has slid in */try{dockClear();setTimeout(()=>{try{dockClear();drawNorth()}catch(e){}},320)}catch(e){}}
 $('#t-lib').addEventListener('click',()=>{P.lib=!P.lib;if(P.lib&&W<1100)P.insp=false;savePrefs();applyDrawers()});
 $('#t-insp').addEventListener('click',()=>{P.insp=!P.insp;if(P.insp&&W<1100)P.lib=false;savePrefs();applyDrawers();if(P.insp)showTab('sel',true)});
