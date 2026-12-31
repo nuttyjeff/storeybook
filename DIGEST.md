@@ -2,6 +2,18 @@
 
 Newest first. One entry per unattended run.
 
+## 1 Jan 2027, night (Singapore), all fixes for 6.1.1 joined and tested
+
+**In one line:** the fixes of rounds six and seven and the privacy fix are joined on the work branch. Not merged to main, not live.
+
+- Round seven: 16 more faults, 15 fixed, 1 partly. Three serious ones had been made by our own fixes.
+- Privacy: with Built in or Ollama chosen, no window, reload or half-looked-at card sends words to another AI. A second reader found five faults in the first version of that fix; they are fixed too.
+- Bug list for the owner: 293 faults, 268 fixed, 10 partly, 15 left with the reason.
+- Full test on af503b8 on this machine found three more faults, all made by our fixes: the Checks list crashed when a second room had a rank in its name, a number box on a phone kept the old figure after Tab, and the main script was 20 KB over its limit. All fixed in 6aa086b, read by a second reader; the groups concerned run again: build 1027/1027, small checks of the phone 148/148, misc 191/191, the matrix group that failed 221/221, SketchUp group 689/689, the opening scene 57/57, and 388 of 390 in the fourth smoke group. The two: the known speed check on 40 floors, and `s-status-fit`, which failed only because the check moves the clock three hours on and that crossed New Year in UTC, so the app rightly showed the year; with the clock set to Singapore time it passes. The other groups of the full test were not run again after 6aa086b
+- The speed check on 40 floors is over its limit, the same as 6.1.0 when both are run side by side (10.4 to 10.8 against 10.7). The reference picture of Walk still waits for the owner's OK.
+- GitHub did not test it. From 1 January its gate is needed for a merge to main.
+- No real AI service was called and nothing was spent. Decisions open: 0.
+
 ## 31 Dec 2026, evening (Singapore), the bug hunt goes on
 
 **In one line:** 6.1.1 has no release date (the owner, 31 Dec); 70 more faults found since the afternoon, 15 of them fixed. Nothing merged since PR 119.
