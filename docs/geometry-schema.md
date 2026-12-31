@@ -767,7 +767,7 @@ neither and opens level; an older StoreyBook ignores both and draws the run leve
   "Open ends · services" with a row per end; a click goes to its floor, selects the run and zooms to the end.
 - **Details.** A run: "Connects: ..." and which end is open; a drain on the floor below a fitting: "Under WC on L2: drains it through the slab".
   Plant, a fitting, a floor trap or a riser: the runs whose ends touch it, and for a fitting or trap the drains under it on the floor below. The
-  schedule has "Plant and fittings" with the number of connections of each (CSV: Item, Connections, Code).
+  schedule has "Plant and fittings": the number of runs that join each piece of plant, and for a fitting whether it has water and a drain (CSV: Item, Connections, Code).
 - **Labels.** Room names and areas are boxes that service labels keep clear of (`svcRoomLblBoxes`). Risers whose labels would touch another riser
   or label are listed one under another to the right of the group (outside a services shaft they stand in), with a thin leader to each
   (`svcRiserLay`). A run's code and size takes the middle of its longest piece if that is clear of room text, riser labels and run labels already

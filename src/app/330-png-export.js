@@ -7,15 +7,16 @@ function planCSS(ids){const G=ids.map(id=>$('#'+id)).filter(Boolean),hit=q=>G.so
   const walk=L=>{for(const r of L){if(r.type===4){if(matchMedia(r.media.mediaText).matches)walk(r.cssRules);continue}if(r.type!==1||/:(hover|focus|active)/.test(r.selectorText))continue;if(hit(r.selectorText))out.push(own(r.selectorText)+'{'+r.style.cssText+'}')}};
   for(const s of document.styleSheets){let L=null;try{L=s.cssRules}catch(e){}if(!L)continue;/* these three also dress the legend and the table beside the plan, which are not on the page */if(s.ownerNode&&/^(plan|svc|dev)-style$/.test(s.ownerNode.id))out.push(s.ownerNode.textContent);else walk(L)}
   return out.join('\n')}
-function exportDXF(){syncFloorOut(S);
+function exportDXF(){syncFloorOut(S);/* windows that a glass outside stands in for (460-facade-windows.js) */const noWin=wtGone();
   const E=[];const FY=y=>-y;
   const L=(x1,y1,x2,y2,lay)=>E.push(`0\nLINE\n8\n${lay}\n10\n${Math.round(x1)}\n20\n${Math.round(FY(y1))}\n11\n${Math.round(x2)}\n21\n${Math.round(FY(y2))}`);
   const poly=(pts,lay,closed)=>{if(!pts||pts.length<2)return;const n=pts.length;for(let i=0;i<(closed?n:n-1);i++){const a=pts[i],bq=pts[(i+1)%n];L(a[0],a[1],bq[0],bq[1],lay)}};
   /* mid: x,y is the middle of the text, as on the plan. Groups 11 and 21 hold it; 10 and 20 are about where the text starts, for a reader that knows no other */
   const TXT=(x,y,hgt,str,lay,rot,mid)=>{const s=dxfText(str),a=(rot||0)*Math.PI/180,w=mid?String(str==null?'':str).length*hgt*0.4:0,h=mid?hgt/2:0,X=x-Math.cos(a)*w-Math.sin(a)*h,Y=y-Math.sin(a)*w+Math.cos(a)*h;E.push(`0\nTEXT\n8\n${lay}\n10\n${Math.round(X)}\n20\n${Math.round(FY(Y))}\n40\n${Math.round(hgt)}\n1\n${s}${rot?`\n50\n${((-rot)%360+360)%360}`:''}${mid?`\n72\n1\n11\n${Math.round(x)}\n21\n${Math.round(FY(y))}\n73\n2`:''}`)};
   const CIRC=(x,y,r,lay)=>E.push(`0\nCIRCLE\n8\n${lay}\n10\n${Math.round(x)}\n20\n${Math.round(FY(y))}\n40\n${Math.round(r)}`);
-  S.objs.forEach(o=>{
-    if(o.t==='wall'&&!o.site)poly(wallPathPts(o),'WALLS',o.closed);
+  S.objs.forEach(o=>{if(noWin.has(o.id))return;
+    if(isBlk(o)){/* a block of a site: its outline, its name and its storeys */blkWorld(o).forEach(q=>poly(q,'SITE-BLOCKS',true));const c=blkLab(o);TXT(c[0],c[1]-450,800,o.label||o.name||'Block','SITE-BLOCKS',0,true);TXT(c[0],c[1]+650,600,blkState(o),'SITE-BLOCKS',0,true)}
+    else if(o.t==='wall'&&!o.site)poly(wallPathPts(o),'WALLS',o.closed);
     else if(isPaving(o)){if(pvIs(o))pvOutline(o,pvEnds(o,S.objs)).forEach(q=>poly(q,o.site==='path'?'SITE-PATH':'SITE-PAVED',true))}
     else if(o.t==='wall'&&o.site)poly(wallPathPts(o),o.site==='road'?'SITE-ROAD':o.site==='boundary'?'SITE-BOUNDARY':'SITE-FENCE',o.closed);
     else if(o.t==='room'){poly(o.pts,'ROOMS',true);const c=centroid(o.pts),a=Math.abs(polyArea(o.pts))/1e6;TXT(c[0],c[1]-200,300,o.name||'Room','ROOM-TEXT',0,true);TXT(c[0],c[1]+200,250,a.toFixed(1)+' sqm','ROOM-TEXT',0,true)}
@@ -31,7 +32,7 @@ function exportDXF(){syncFloorOut(S);
     else if(o.t==='item'&&!isCeil(o))bodyLocal(o).forEach(pp=>poly(toW(o,pp),'FURNITURE',true));
     else if(isCeil(o))bodyLocal(o).forEach(pp=>poly(toW(o,pp),'CEILING',true));
   });
-  const lcol={WALLS:7,ROOMS:3,'ROOM-TEXT':3,COLUMNS:5,BEAMS:5,DOORS:2,WINDOWS:4,FURNITURE:8,CORES:6,'CEILING-TRUNK':1,CEILING:8,DIMENSIONS:4,TEXT:2,'SITE-ROAD':8,'SITE-FENCE':3,'SITE-BOUNDARY':3};
+  const lcol={WALLS:7,ROOMS:3,'ROOM-TEXT':3,COLUMNS:5,BEAMS:5,DOORS:2,WINDOWS:4,FURNITURE:8,CORES:6,'CEILING-TRUNK':1,CEILING:8,DIMENSIONS:4,TEXT:2,'SITE-ROAD':8,'SITE-FENCE':3,'SITE-BOUNDARY':3};if(S.blocks)lcol['SITE-BLOCKS']=5;
   shDxfEnd({L,poly,TXT,CIRC});wtDxf({poly});Object.assign(lcol,shDxfLayers(),wtDxfLayers());const layers=Object.keys(lcol);
   let d='0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$DWGCODEPAGE\n3\nANSI_1252\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n';
   d+='0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+layers.length+'\n';
@@ -51,7 +52,7 @@ async function exportPNG(){
   const lg=svcLegendSVG(x0+w,y0+m*0.5,Math.max(220,Math.min(w,h0)*0.018)),W=w+(lg?lg.w+m*0.5:0),h=lg?Math.max(h0,lg.h+m):h0;
   const sc=Math.min(0.12,8000/Math.max(W,h));
   const keep={x:V.x,y:V.y,k:V.k};V.k=sc;V.x=x0;V.y=y0;const ss=new Set(sel);sel.clear();DRAW_ALL=true;try{draw()}finally{DRAW_ALL=false}
-  const cs=getComputedStyle(document.documentElement),LAY=['L-under','L-rooms','L-zones','L-items','L-egress','L-anno'].concat(cmp&&P.clouds?['L-cmp']:[]),PCSS=planCSS(LAY);const vars=['--paper','--ink','--muted','--grid','--grid-major','--wall','--room','--room-sel','--clear','--clash','--accent','--panel','--f-ui','--f-mono'].concat(Object.values(CATS).map(c=>'--c-'+c),/* and every colour those rules use */[...PCSS.matchAll(/var\((--[\w-]+)/g)].map(m=>m[1])).filter((v,i,L)=>L.indexOf(v)===i);
+  const cs=getComputedStyle(document.documentElement),LAY=['L-under','L-blk-n','L-rooms','L-zones','L-items','L-egress','L-anno',/* the names of a site's blocks (483-site-2-draw.js) */'L-blk-t'].filter(id=>$('#'+id)).concat(cmp&&P.clouds?['L-cmp']:[]),PCSS=planCSS(LAY);const vars=['--paper','--ink','--muted','--grid','--grid-major','--wall','--room','--room-sel','--clear','--clash','--accent','--panel','--f-ui','--f-mono'].concat(Object.values(CATS).map(c=>'--c-'+c),/* and every colour those rules use */[...PCSS.matchAll(/var\((--[\w-]+)/g)].map(m=>m[1])).filter((v,i,L)=>L.indexOf(v)===i);
   const css=':root{'+vars.map(v=>v+':'+cs.getPropertyValue(v)).join(';')+'}'+PCSS+(P.fill==='outline'?'.it .b{fill:none!important}':'');/* a sign XML keeps for itself, inside a rule */const cssX=css.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const parts=LAY.map(id=>{const g=$('#'+id).cloneNode(true);return g.outerHTML}).join('')+(cmp&&P.clouds?revTableSVG(x0+m*0.4,y0+h-m*0.4-Math.max(260,Math.min(w,h)*0.018)*1.5*(revs().length+2),Math.max(260,Math.min(w,h)*0.018)):'');
   const nr=Math.max(350,Math.min(w,h)*0.03);const north=northSVG(x0+w-Math.max(m*0.5+nr*0.2,nr*1.1),y0+Math.max(m*0.5+nr*0.2,nr*1.5)/* whole inside the picture, its N too */,nr,num(S.north,0));

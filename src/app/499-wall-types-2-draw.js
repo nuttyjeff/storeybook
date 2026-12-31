@@ -73,8 +73,11 @@ const wtStTxt=(st,a,b)=>st&1?(a||'')+(st&2?'in part a starting value':'starting 
 /* ---------- CAD and BIM (330-png-export.js, 479-sheets-3-cad.js) ---------- */
 /* DXF: the walls stay on WALLS and ROOMS as before; each typed wall is also there as its two faces, on a layer named for its type */
 const WT_ACI={brick:1,block:30,conc:8,dry:7,glass:4},wtLay=k=>'WALL-'+WT[k].item.toUpperCase();
-function wtDxf(D){if(wtHas(S.objs))wtBands(S.objs).forEach(q=>{const[s,f]=wtRun(q,q.t,0),at=(p,n)=>[q.a[0]+q.ux*p-q.uy*n*q.t/2,q.a[1]+q.uy*p+q.ux*n*q.t/2];D.poly([at(s,1),at(f,1),at(f,-1),at(s,-1)],wtLay(q.k),true)})}
-function wtDxfLayers(){const o={};if(wtHas(S.objs))wtBands(S.objs).forEach(q=>{o[wtLay(q.k)]=WT_ACI[q.k]});return o}
+/* the open floor where its outside is glass, as the take-off, the sheets and the IFC have it: the windows in the wall behind are not there, and that wall is glass whatever its type */
+const wtLev=()=>S.bld&&!roofMode?bldLevel(S):null,wtGone=lv=>{const l=lv||wtLev();return l&&l.kind!=='B'?facGlassWins(S.bld,l):new Set()};
+function wtDxfK(){const l=wtLev(),fk=l&&l.kind!=='B'?facadeAt(S.bld,l):'';let pl=null;return q=>facAllGlass(q.w.fac&&FACADES.some(f=>f[0]===q.w.fac)?q.w.fac:fk)&&runIsOutside(q.w,pl=pl||floorPlate())?'glass':q.k}
+function wtDxf(D){const K=wtDxfK();if(wtHas(S.objs))wtBands(S.objs).forEach(q=>{const[s,f]=wtRun(q,q.t,0),at=(p,n)=>[q.a[0]+q.ux*p-q.uy*n*q.t/2,q.a[1]+q.uy*p+q.ux*n*q.t/2];D.poly([at(s,1),at(f,1),at(f,-1),at(s,-1)],wtLay(K(q)),true)})}
+function wtDxfLayers(){const o={},K=wtDxfK();if(wtHas(S.objs))wtBands(S.objs).forEach(q=>{const k=K(q);o[wtLay(k)]=WT_ACI[k]});return o}
 /* IFC: the walls once each, as shWallOnce gives them, cut where the type changes. Plans with no types are left exactly as they were */
 function wtWallOnce(){return wtHas(S.objs)?wtWalls(S.objs).filter(w=>w.L>20).map(w=>({a:w.a,b:w.b,t:w.t,h:w.h,wt:w.wt})):shWallOnce()}
 /* the wall types, each with its material, and the ratings a person typed on the walls that have them. E, GID, SS are shIFC's own */
