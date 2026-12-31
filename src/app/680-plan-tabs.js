@@ -55,7 +55,7 @@ function closeTab(t,asked){if(t===curTab)lineKeep();
   if(!planTabs().length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);/* stored before the tab list names it, so other windows can open it */saveTabData(n,n.S);applyTab(n);return}
   if(t===curTab){const L=planTabs();applyTab(L[Math.min(Math.max(i,0),L.length-1)])}else{renderTabs();saveTabIndex();/* a building that was showing in the campus view has gone: draw the site again and frame what is left */if(bldView&&BV.campus&&is3D&&T3){try{T3.framed=false;build3D()}catch(e){console.warn(e)}}}
 }
-function saveTabIndex(){store.set('osk-tabs',JSON.stringify({ids:tabs.filter(t=>!t.loose).map(t=>t.id),active:curTab&&curTab.id}))}
+/* owed: there was no room for the list. It is written with the next autosave that has room, or a plan opened meanwhile was in no tab at the next start */function saveTabIndex(){saveTabIndex.owed=!store.set('osk-tabs',JSON.stringify({ids:tabs.filter(t=>!t.loose).map(t=>t.id),active:curTab&&curTab.id}))}
 let tabDragging=false;
 function renderTabs(){const el=$('#ptabs');if(!el)return;try{campSync()}catch(e){}setTimeout(()=>{const a=el.querySelector('.ptab.on');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'})},0);if(curTab){if(curTab._nm!=null&&curTab._nm!==S.name)campusRenamed(curTab._nm,S.name);curTab._nm=S.name}/* a tab being dragged must not be rebuilt under the pointer (autosave redraws the tabs) */blkLink();if(tabDragging)return;const L=planTabs(),act=tabHost(curTab);L.forEach(t=>{t.shown=true});el.classList.toggle('single',L.length<2);
   /* the keyboard focus stays where it was in the strip: autosave redraws the tabs, and a lost focus made every Tab press after it switch 2D and 3D */
@@ -85,7 +85,7 @@ $('#ptabs').addEventListener('auxclick',e=>{if(e.button!==1)return;const t=e.tar
 resize();
 let bootNotes=[],bootSaid=[];
 /* what is odd in a plan (from a newer version, a damaged part) is said once for the plan, not at every start */
-function notesTold(pid,N){let o=null;try{o=JSON.parse(store.get('osk-told'))}catch(e){}const L=(Array.isArray(o)?o:[]).filter(q=>Array.isArray(q)),k=N.join('|').slice(0,400);if(L.some(q=>q[0]===pid&&q[1]===k))return true;store.set('osk-told',JSON.stringify([[pid,k]].concat(L.filter(q=>q[0]!==pid)).slice(0,30)));return false}
+function notesTold(pid,N){let o=null;try{o=JSON.parse(store.get('osk-told'))}catch(e){}const L=(Array.isArray(o)?o:[]).filter(q=>Array.isArray(q)),k=N.join('|').slice(0,400);/* fewer of the same notes are no news: what was damaged is left out of the stored copy */if(L.some(q=>q[0]===pid&&(q[1]===k||N.every(n=>String(q[1]).split('|').includes(n)))))return true;store.set('osk-told',JSON.stringify([[pid,k]].concat(L.filter(q=>q[0]!==pid)).slice(0,30)));return false}
 { /* restore every tab from the last session; fall back to the single autosave of older versions, then the sample */
   let idx=null;try{idx=JSON.parse(store.get('osk-tabs')||'null')}catch(e){}
   const load=raw=>{try{const m=migratePlan(raw);if(m.fileV>=PLAN_V){if(m.notes.length&&!notesTold(m.plan.pid,m.notes))bootSaid.push([m.plan.name,m.notes])}else m.notes.forEach(n=>{if(!bootNotes.includes(n))bootNotes.push(n)});return Object.assign(blankPlan(),m.plan)}catch(e){return null}};

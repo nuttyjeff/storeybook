@@ -79,7 +79,8 @@ function rotateSel(deg){
 /* Delete: the section line, else the selected pin, else the selection */
 function deleteAction(){if(secSel&&S.section){secDelete(secSel==='b'?'b':'a');return}
   if(pinSel){checkpoint();S.pins=(S.pins||[]).filter(p=>p.id!==pinSel);pinSel=null;markDirty();render();renderInspector();if(!$('#p-notes').hidden)renderNotes();toast('Pin deleted');return}
-  if(!sel.size)return;const held=selList().some(fixed);/* the padlock's message stays up when it held something back */if(deleteSel()&&!held)toast('Deleted'+delWith)}
+  delTold()}
+/* the Delete key, and Delete on a right-click */function delTold(){if(!sel.size)return;const held=selList().some(fixed);/* the padlock's message stays up when it held something back */if(deleteSel()&&!held)toast('Deleted'+delWith)}
 /* the doors and windows of the drawn walls that go: they go too, or they stood in the air and were still counted. One that also sits in a wall or on a room's edge that stays, stays. delWith says so in the message */
 let delWith='';
 function wallsOwn(l,gone){const W=l.filter(o=>o.t==='wall'&&!o.site);if(!W.length)return[];const R=S.objs.filter(o=>o.t==='room'&&!o.nowall&&o.pts&&!gone.has(o.id));

@@ -446,7 +446,7 @@ $('#ctxmenu').addEventListener('click',e=>{if(e.detail>0&&lastDownAt<ctxOpenedAt
   else if(a==='copy')copySel();
   else if(a==='walltype')wtShow(wtCtx);
   else if(a==='resetcol'){checkpoint();l.forEach(o=>{delete o.col;delete o.floorCol;delete o.wallCol;delete o.faces});markDirty();clashDirty=true;render();if(is3D)build3D();renderInspector();toast('Colour reset')}
-  else if(a==='del'){if(deleteSel()&&delWith)toast('Deleted'+delWith)}
+  else if(a==='del')delTold();
   else if(a==='hinge')applyDoorFlip(false);
   else if(a==='group')groupSel();
   else if(a==='ungroup')ungroupSel();
