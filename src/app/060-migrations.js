@@ -126,7 +126,7 @@ function normObj(o,seen){
     ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM||n[k]<0&&k!=='a')n[k]=k==='h'&&n.shape!=='beam'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;if(n.glass!=null&&!(n.glass===true&&/^door/.test(n.shape)))delete n.glass;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);if(n.rate<0)n.rate=null;
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
     /* a service riser passes through floors as a core does */if(n.shape==='riser'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;if(typeof n.sys!=='string')delete n.sys}
-    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n))outNorm(n);/* a block on a site (483-site-1-model.js) */if(n.shape==='xblock'&&!blkNorm(n))return null;
+    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n)){wayOld(n);outNorm(n)}/* a block on a site (483-site-1-model.js) */if(n.shape==='xblock'&&!blkNorm(n))return null;
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
     /* audio visual items placed before they moved from IT to Electrical (16 Dec 2026) */if(n.cat==='IT'&&AV_ELEC.test(n.code))n.cat='Electrical';
     if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}
