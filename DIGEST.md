@@ -2,6 +2,19 @@
 
 Newest first. One entry per unattended run.
 
+## 1 Jan 2027, afternoon (Singapore), round eight of the bug hunt joined and tested
+
+**In one line:** 62 more faults found in areas little tested before, 12 of them serious; the fixes are joined on the work branch. Not merged to main, not live. The owner asked to wrap up today.
+
+- Bug list for the owner: 385 faults, 353 fixed, 15 partly, 17 left with the reason. Most of this round's faults are old and are in the live 6.1.0 too.
+- Full test on 5b3c455 on this machine. Its two-hour limit stopped it in the last of 18 groups, the opening scene, which was then run by itself: 57 of 57 pass.
+- It found no new fault in the app. Four failures were the tests' own and are corrected: the dialog check did not read a name given by the window's title; the stored copy of StoreyBook.md lacked the new ramp; two design team checks never chose Claude, and nothing is sent to an AI that was not chosen any more; the wall check clicked as fast as a double click. The rules group (66 of 66) and the checks concerned (23 of 23) pass after that. Only tests and that stored copy changed after 5b3c455, not the app.
+- Two known failures stay: the speed check on 40 floors (11 to 12 seconds on this machine, limit 9; 6.1.0 is over it too), and the reference picture of Walk, which waits for the owner's OK.
+- Left for later, with the not-covered list for a next round: `BACKLOG.md`.
+- GitHub did not test it. Its gate is needed before a merge to main.
+- Tokens of the day until about 16:05: 256 million read again, 34.8 million new, 1.8 million written, 1,703 steps.
+- No real AI service was called and nothing was spent. Decisions open: 0.
+
 ## 1 Jan 2027, night (Singapore), all fixes for 6.1.1 joined and tested
 
 **In one line:** the fixes of rounds six and seven and the privacy fix are joined on the work branch. Not merged to main, not live.
