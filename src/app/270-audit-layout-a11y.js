@@ -198,6 +198,16 @@ document.addEventListener('input',e=>{if(e.isTrusted&&e.target._nz)e.target._nz=
 addEventListener('keydown',e=>{const t=e.target;if(!t||!t._u&&!t._nz||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z')return;e.preventDefault();e.stopImmediatePropagation();const z=t._nz;t._nz=0;
   if(t._u){t._u=0;t.type='number';t.value=t._was!=null?t._was:t.defaultValue;edBack(t)}else if(z===1){t.blur();undo()}else{t.value=t._nw;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})))}},true);
 document.addEventListener('focusin',e=>{const t=e.target;if(edNum(t)&&!t._u){t._was=t.value;t._nz=0}});
+/* ---- Ctrl+Z after Enter in any box of the side panels ----
+   Enter takes the figure and leaves the cursor in the box. Ctrl+Z then went to the browser, which took back one digit at a time, and each rest of a figure was a new size: 1310 became 131, 13, 1
+   (1 Jan 2027). As in SketchUp it takes the whole value back: the step the value made, or, where it made none (the settings of a tool), the value from before. While something is half typed Ctrl+Z
+   stays the box's own. The boxes of heights in Floors have their own rule (660). t._ty: since the first key of a value {top: the step Undo had then, was: what the box held, done: it was taken} */
+const tyBox=t=>!!t&&t.tagName==='INPUT'&&/^(?:number|text)$/.test(t.type)&&!t._u&&!!t.closest&&!!t.closest('#p-sel,#p-bld,#p-sch,#p-fire,#p-notes,#p-und,#p-secz')&&!t.dataset.lv&&!t.dataset.bk;
+document.addEventListener('focusin',e=>{if(tyBox(e.target)){e.target._ty=null;e.target._tv=e.target.value}});
+addEventListener('input',e=>{const t=e.target;if(e.isTrusted&&tyBox(t)&&(!t._ty||t._ty.done))t._ty={top:past[past.length-1],was:t._tv!=null?t._tv:t.defaultValue}},true);
+addEventListener('change',e=>{const t=e.target;if(!e.isTrusted||!tyBox(t))return;if(t._ty)t._ty.done=true;/* once it has been taken: what the box holds then */setTimeout(()=>{t._tv=t.value},0)},true);
+addEventListener('keydown',e=>{const t=e.target,y=t&&t._ty,k=(e.key||'').toLowerCase();if(!y||!y.done||!(e.ctrlKey||e.metaKey)||e.altKey||k!=='z'&&k!=='y'||!tyBox(t))return;e.preventDefault();e.stopImmediatePropagation();t._ty=null;
+  if(k==='y'||e.shiftKey){t.blur();redo();return}if(past[past.length-1]===y.top&&t.value!==y.was){t.value=y.was;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})));t._tv=t.value}else{t.blur();undo()}},true);
 ['keydown','pointerdown'].forEach(k=>addEventListener(k,e=>{const t=e.target;if(t&&t._lim&&(k==='pointerdown'||!/^\d$/.test(e.key)))t._lim=0},true));
 document.addEventListener('beforeinput',e=>{const t=e.target,d=e.data;if(t&&t.type==='number'&&t._lim&&performance.now()-t._lim<700&&edNum(t)){/* the rest of a figure that was too large, still being typed */t._lim=performance.now();if(d)e.preventDefault();return}
   if(!d||!e.cancelable||!edNum(t)||t._u||!/[^\d.eE+-]/.test(d)||!edMm(t))return;e.preventDefault();const v=t.value,all=d.length>1&&isFinite(edRead(d))||!!v&&String(getSelection())===v;t._u=1;t.type='text';t.value=all||t.validity.badInput?d:v+d;t.setSelectionRange(t.value.length,t.value.length)},true);
