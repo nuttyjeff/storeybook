@@ -1,6 +1,8 @@
 /* ================= on-prem AI (Ollama): the model answers with JSON commands, StoreyBook runs them, and the changes wait as a preview to accept or undo =================
    Runs entirely on the user's machine: the page talks to Ollama at http://localhost:11434 (or another address on the user's network). Nothing leaves the network. */
 const AI={on:false,busy:false,ctrl:null,logs:{},pending:null,tab:null,wait:null,briefOpen:false};const AI_CLOSED='That plan was closed while the AI was working, so its answer was dropped.';
+/* may the job under way send to an AI? Settled as it starts, since who answers cannot change before it ends, and asked again by aiMayOut (579) at every request. AI.mayJob: the person has
+   just pressed the button that names the AI, which counts for one job */{let b=false;Object.defineProperty(AI,'busy',{enumerable:true,get:()=>b,set(v){v=!!v;if(v&&!b){AI.lic=!!AI.mayJob||!whoOff();AI.mayJob=false}b=v}})}
 /* each provider tab keeps its own conversation */
 Object.defineProperty(AI,'log',{get(){const k=AI.aicTab?'connect':aiCfg().prov;return AI.logs[k]||(AI.logs[k]=[])},set(v){AI.logs[AI.aicTab?'connect':aiCfg().prov]=v}});
 const AI_DEF={prov:'ollama',url:'http://localhost:11434',model:'',ctx:16384,think:false,rounds:1,key:'',cmodel:'claude-sonnet-5-5',curl:'https://api.anthropic.com'};

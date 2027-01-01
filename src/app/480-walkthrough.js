@@ -142,27 +142,29 @@ $('#v3-walk').addEventListener('click',()=>{WALK.on?walkStop():walkPickStart()})
 $('#v3-pov').addEventListener('click',()=>walkView());
 $('#b-walk').addEventListener('click',()=>{WALK.on?walkStop():walkPick?(walkPickEnd(),updateHint(),render()):walkPickStart()});
 /* mini-map: the plan from above with you on it. Click it to jump there. */
-function mapBuild(){
+/* the floor the small map was made for: another floor, or the roof, gets its own (a lift, a stair, the way on to the roof) */const walkMapOf=()=>(S.bld?S.bld.active:'')+'|'+!!WALK.roof;
+function mapBuild(){const up=!!WALK.roof;
   const cv=$('#walk-map canvas');const dpr=Math.min(2,window.devicePixelRatio||1);const Wm=240,Hm=180;cv.width=Wm*dpr;cv.height=Hm*dpr;
-  const objs=S.objs.filter(o=>visible(o)&&(o.t==='room'||o.t==='wall'||o.t==='item'));const pts=[];objs.forEach(o=>{const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])});pts.push(WALK.pos);
+  const objs=S.objs.filter(o=>visible(o)&&(o.t==='room'||!up&&(o.t==='wall'||o.t==='item')||isCore(o)));const pts=[];objs.forEach(o=>{const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])});pts.push(WALK.pos);
   const B=bboxPts(pts),pad=10,sc=Math.min((Wm-2*pad)/Math.max(1,B.x1-B.x0),(Hm-2*pad)/Math.max(1,B.y1-B.y0));
   const ox=pad+((Wm-2*pad)-(B.x1-B.x0)*sc)/2-B.x0*sc,oy=pad+((Hm-2*pad)-(B.y1-B.y0)*sc)/2-B.y0*sc;
   const base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;const g=base.getContext('2d');g.scale(dpr,dpr);
   const css=v=>cssColor(v);g.fillStyle=css('--panel');g.fillRect(0,0,Wm,Hm);
   const path=(p,close)=>{g.beginPath();p.forEach((q,i)=>{const x=ox+q[0]*sc,y=oy+q[1]*sc;i?g.lineTo(x,y):g.moveTo(x,y)});if(close)g.closePath()};
   /* paths and paved areas lie under everything and are shown as ground */const flat=o=>o.t==='wall'&&isPaving(o);objs.filter(flat).forEach(o=>{pvLoops(o).forEach(q=>{path(q,true);g.fillStyle=pvFin(o).col;g.globalAlpha=.55;g.fill();g.globalAlpha=1})});
-  objs.filter(o=>o.t==='room').forEach(o=>{path(o.pts,true);g.fillStyle=css('--room');g.globalAlpha=.5;g.fill();g.globalAlpha=1;if(!o.nowall){g.strokeStyle=css('--wall');g.lineWidth=Math.max(1,(P.wall||100)*sc);g.stroke()}});
+  objs.filter(o=>o.t==='room').forEach(o=>{path(o.pts,true);g.fillStyle=css('--room');g.globalAlpha=.5;g.fill();g.globalAlpha=1;if(!o.nowall&&!up){g.strokeStyle=css('--wall');g.lineWidth=Math.max(1,(P.wall||100)*sc);g.stroke()}});
+  if(up)floorPlate().forEach(q=>{path(q,true);g.strokeStyle=css('--wall');g.lineWidth=1.2;g.stroke()});
   objs.filter(o=>o.t==='item'&&!isOpening(o)).forEach(o=>{path(toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2)),true);g.strokeStyle=css('--muted');g.globalAlpha=.55;g.lineWidth=.6;g.stroke();g.globalAlpha=1});
   objs.filter(o=>o.t==='wall'&&!flat(o)).forEach(o=>{path(wallPathPts(o),o.closed);g.strokeStyle=css('--wall');g.lineWidth=Math.max(1.2,(o.th||100)*sc);g.lineCap='square';g.stroke()});
-  WALK.map={base,sc,ox,oy,Wm,Hm,dpr};
+  WALK.map={of:walkMapOf(),base,sc,ox,oy,Wm,Hm,dpr};
 }
-function mapDraw(){const M=WALK.map;if(!M)return;const cv=$('#walk-map canvas');const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.drawImage(M.base,0,0);g.scale(M.dpr,M.dpr);
+function mapDraw(){if(WALK.map&&WALK.map.of!==walkMapOf())mapBuild();const M=WALK.map;if(!M)return;const cv=$('#walk-map canvas');const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.drawImage(M.base,0,0);g.scale(M.dpr,M.dpr);
   const x=M.ox+WALK.pos[0]*M.sc,y=M.oy+WALK.pos[1]*M.sc;const col=cssColor('--danger'),ang=Math.atan2(-Math.cos(WALK.yaw),-Math.sin(WALK.yaw));
   /* facing cone */
   g.beginPath();g.moveTo(x,y);g.arc(x,y,30,ang-0.5,ang+0.5);g.closePath();g.fillStyle=cssColor('--accent');g.globalAlpha=.3;g.fill();g.globalAlpha=1;
   /* person dot */
   g.fillStyle=col;g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();g.stroke()}
-$('#walk-map').addEventListener('pointerdown',e=>{e.stopPropagation();const M=WALK.map;if(!M||!WALK.on)return;const r=e.currentTarget.querySelector('canvas').getBoundingClientRect();
+$('#walk-map').addEventListener('pointerdown',e=>{e.stopPropagation();if(WALK.on)mapDraw();const M=WALK.map;if(!M||!WALK.on)return;const r=e.currentTarget.querySelector('canvas').getBoundingClientRect();
   WALK.pos=[(e.clientX-r.left-M.ox)/M.sc,(e.clientY-r.top-M.oy)/M.sc];walkResolve(WALK.pos);walkOnFloor(WALK.pos)});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{render()});
 
