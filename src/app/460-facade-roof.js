@@ -198,6 +198,7 @@ function bridgeDecks(g,brs,pl,cache,conc){const THREE=window.THREE,s=0.001,green
 /* a pitched roof behind a parapet (15 Dec 2026: the judge, on the shophouse row, "a bare gable with no parapet; the real row hides its roof behind a flat front"; the roof and top are the
    lowest of the judge's six marks). bld.roofPar: which sides of the top floor carry a parapet in front of the roof, a sum like the walkway's (1 front, 2 back, 4 left, 8 right; 15 all; 0 none).
    The roof then has no overhang, and its eaves sit behind the parapet */
+/* how high a parapet the chosen roof has all round, mm. 0: none */const roofParapet=b=>{const t=roofOf(b);return t==='flat0'||t==='eaves'||roofPitched(t)?0:+b.parapet||0};
 const roofParOf=b=>roofPitched(roofOf(b))?Math.max(0,Math.min(15,+b.roofPar||0)):0,ROOF_PARS=[[0,'None'],[1,'Front'],[15,'All sides']];
 /* the parapets: along each chosen side of the top floor's outline, from base (mm) up at least 900 mm (the building's parapet height when it is more), each run the colour of the block
    behind it (a row of shophouses, each its own colour), with a coping on top. ops: the ground floor's doors, which say where the front is. Returns the height drawn, mm */
@@ -322,7 +323,7 @@ function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001
             for(let xx=Math.floor(bb.x0/c)*c;xx<bb.x1;xx+=c){const px=xx+c/2,open=here(px)&&!over(px);if(open){if(run==null)run=xx}else flush(xx)}flush(Math.ceil(bb.x1/c)*c)}})})}
     /* gravel, the shade of the parapets and plant on the roofs of the homes, and the tops of the boxes (498-outside-l-roof.js) */if(!bx&&!BV.explode)top=Math.max(top,roofDress(group,{b,L,plateOf,st,gi,cutI,real,cache}));
     /* RC roof and parapet over the top floor */
-    const ti=L.length-1;if(cutI===ti&&plateOf[ti]){const r=st[ti],y=r.ffl+(ti-L.findIndex(x=>x.kind!=='B'))*gapE+r.ceiling+r.void;const rs=r.slab,rt=roofOf(b),pitched=roofPitched(rt),par=rt==='flat0'||rt==='eaves'||pitched?0:+b.parapet,fk=facadeAt(b,L[ti]);
+    const ti=L.length-1;if(cutI===ti&&plateOf[ti]){const r=st[ti],y=r.ffl+(ti-L.findIndex(x=>x.kind!=='B'))*gapE+r.ceiling+r.void;const rs=r.slab,rt=roofOf(b),pitched=roofPitched(rt),par=roofParapet(b),fk=facadeAt(b,L[ti]);
       /* a pitched roof covers the stair's way out to the roof */const rcs=pitched?[]:(b.cores||[]).filter(c=>c.shape==='stair'&&coreUp(b,c,ti));
       rcs.forEach(c=>{const m=new THREE.Mesh(new THREE.BoxGeometry((c.w+400)*s,3000*s,(c.d+400)*s),concR);m.position.set(c.x*s,(y+rs+1500)*s,c.y*s);m.rotation.y=-(c.r||0)*Math.PI/180;m.castShadow=true;group.add(m)});
       plateOf[ti].forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,rcs,poly);const geo=new THREE.ExtrudeGeometry(sh,{depth:rs*s,bevelEnabled:false});geo.rotateX(-Math.PI/2);const m=new THREE.Mesh(cvSeam(geo,poly),concR);m.position.y=y*s;m.castShadow=true;m.receiveShadow=true;group.add(m);
