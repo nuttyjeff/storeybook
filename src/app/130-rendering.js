@@ -110,7 +110,7 @@ function draw(){
   /* the axes, as SketchUp draws them (Jeff, 8 Dec 2026): a red line and a green line right across the plan through the origin, solid on one side and dotted on the other. Red is solid to the right. Green is solid up the screen, as in SketchUp's top view, although StoreyBook's y grows down the screen */{let og=$('#L-origin');if(!og){og=document.createElementNS('http://www.w3.org/2000/svg','g');og.id='L-origin';og.setAttribute('pointer-events','none');$('#L-grid').appendChild(og)}const w=fs(1.6),da=`${fs(3)} ${fs(5)}`,E=200000;og.innerHTML=P.axes===false?'':`<line x1="0" y1="0" x2="${E}" y2="0" stroke="#e53935" stroke-width="${w}"/><line x1="0" y1="0" x2="${-E}" y2="0" stroke="#e53935" stroke-width="${w}" stroke-dasharray="${da}"/><line x1="0" y1="0" x2="0" y2="${-E}" stroke="#2e9e44" stroke-width="${w}"/><line x1="0" y1="0" x2="0" y2="${E}" stroke="#2e9e44" stroke-width="${w}" stroke-dasharray="${da}"/>`}
   /* the top bar's switch for the drawing underneath */{const ub=$('#b-under');if(ub){const u=S.underlay,has=!!(u&&u.src);ub.hidden=!has;if(has){const on=u.visible!==false;ub.setAttribute('aria-pressed',on);ub.title=on?'Hide the drawing underneath':'Show the drawing underneath';ub.setAttribute('aria-label',ub.title)}}}
   // rooms
-  let rs='',an='',ro='';roomNetM.clear();roomLblPlace();
+  let rs='',an='',ro='',rp='';roomNetM.clear();roomLblPlace();
   const wallPx=P.wall>0?Math.max(1.5,P.wall*k):1.5;
   /* larger rooms first, so a room drawn round others never covers them: the smaller ones stay visible and are what a click inside them picks (found on an iPad, 26 Nov 2026) */
   S.objs.filter(o=>o.t==='room').map((o,i)=>[o,i,o.pts&&o.pts.length>2?Math.abs(polyArea(o.pts)):0]).sort((a,b)=>b[2]-a[2]||a[1]-b[1]).map(x=>x[0]).forEach(o=>{
@@ -119,6 +119,7 @@ function draw(){
     const mg=LY('mig')?migRoom(o):null;
     /* the fill here; the outline is drawn after every room's fill (ro), so no room ever hides another room's walls, however they overlap */
     if(LY('walls')){rs+=`<path data-id="${o.id}" class="room-f room-fill${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}"${fc&&!sel.has(o.id)?` style="fill:${fc};fill-opacity:.6"`:''}/>`;
+      /* the half of its wall that stands outside it can be pressed too. Under every room, so a press inside a room is still on that room (rp) */if(!o.nowall&&P.wall>0)rp+=`<path data-id="${o.id}" d="${d}" fill="none" stroke="none" stroke-width="${P.wall}" pointer-events="stroke"/>`;
       if(!o.nowall)ro+=`<path class="room-f room-o${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}" stroke-width="${wallPx}" vector-effect="non-scaling-stroke"/>`}
     const c=roomLblC(o),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
     const rt=roomTxtFit(o,c);if(rt||mg&&(b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36){let dy=rt?rt.next:0;/* the name and area, sized to the room (491-ease-roomtext.js) */if(rt)an+=roomTxtSVG(o,c,rt);
@@ -127,7 +128,7 @@ function draw(){
     }
     if(LY('walldims')&&(P.dims==='all'||sel.has(o.id)&&!homeWhole(o))){const ccw=polyArea(o.pts)<0;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],e=o.pts[(i+1)%o.pts.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L*k<40)continue;let nx=(e[1]-a[1])/L,ny=-(e[0]-a[0])/L;if(ccw){nx=-nx;ny=-ny}const off=fs(12)+(P.wall/2);const mx=(a[0]+e[0])/2+nx*off,my=(a[1]+e[1])/2+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`}}
   });
-  rs=siteSVG()+rs+(LY('site')?pvSVG(true):'')+ro+formSVG()+siteBadSVG();
+  rs=siteSVG()+rp+rs+(LY('site')?pvSVG(true):'')+ro+formSVG()+siteBadSVG();
   if(LY('walls'))S.objs.filter(o=>o.t==='wall'&&!o.site).forEach(o=>{
     if(!o.pts||o.pts.length<2)return;
     const d='M'+wallPathPts(o).map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':'');

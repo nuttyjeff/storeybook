@@ -225,10 +225,10 @@ function planPress(ev,w){if(axesPick){axesTake(ev);return}
         const grp=ev.altKey||(typeof SU!=='undefined'&&SU&&SU.gctx&&grpKey(o)===SU.gctx)?[o]:groupOf(o);
         if(addMod(ev)){const allIn=grp.every(g=>sel.has(g.id)),md=suSelMode(ev);grp.forEach(g=>md==='add'?sel.add(g.id):md==='sub'?sel.delete(g.id):(allIn?sel.delete(g.id):sel.add(g.id)));render();renderInspector();return}
         /* the wall between two rooms goes by itself (231-shared-wall.js) */const sw=isWallish(o)?swGrab(w,o,ev):null;
-        if(!sel.has(o.id)){sel=new Set(grp.map(g=>g.id))}
+        /* on one of several picked things: a drag takes them all, a plain click leaves only this one, as in SketchUp. Which it is shows as the pointer comes up */const one=sel.has(o.id)&&[...sel].some(i=>!grp.some(g=>g.id===i))?grp.map(g=>g.id):null;if(!sel.has(o.id)){sel=new Set(grp.map(g=>g.id))}
         if(sw){drag=sw;SU.swSel=sel;renderInspector();render();return}
         renderInspector();
-        {/* the padlock holds a room or wall that is grouped with what is dragged */const all=selList(),l=all.filter(x=>!fixed(x));drag={m:'move',w0:w,orig:l.concat(carried(l)).map(x=>[x.id,clone(x)]),moved:false,held:l.length<all.length}}render();return;
+        {/* the padlock holds a room or wall that is grouped with what is dragged */const all=selList(),l=all.filter(x=>!fixed(x));drag={m:'move',w0:w,orig:l.concat(carried(l)).map(x=>[x.id,clone(x)]),moved:false,one,held:l.length<all.length}}render();return;
       }
       const addKey=addMod(ev);if(!addKey)sel.clear();
       drag={m:'marq',a:w,b:w,lk,add:addKey,base:new Set(sel),mode:addKey?suSelMode(ev):'add'};render();renderInspector();return}
@@ -411,7 +411,7 @@ function SUREST(d){
   if(d.m==='vertex'||d.m==='bulge'){markDirty();renderInspector();return}
   if(d.m==='marq'){/* a press on a locked wall, or a drag begun on a locked room, that picked nothing up: say why */if(d.lk&&!sel.size&&(d.lk!=='room'||Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*V.k>8))lockMsg();renderInspector();render();return}
   if(d.m==='rot'){if(d.moved){clashDirty=true;markDirty();rotLast={ids:d.ids,sel:[...sel],orig:d.orig.map(([o,c])=>[o,c]),cx:d.cx,cy:d.cy,deg:d.deg,sig:rotSig(d.ids)};if(is3D)build3D()}render();renderInspector();updateHint();if(d.moved)rotChipShow();return}
-  if(d.m==='move'){if(d.moved){markDirty();clashDirty=true;if(d.held)lockMsg()}render();renderInspector();return}
+  if(d.m==='move'){if(d.moved){markDirty();clashDirty=true;if(d.held)lockMsg()}else if(d.one)sel=new Set(d.one.filter(byId));render();renderInspector();return}
 }
 svg.addEventListener('pointercancel',ev=>{clearTimeout(lpTimer);pointers.delete(ev.pointerId);if(drag&&drag.holdId===ev.pointerId){drag.axisHold=false;drag.holdId=null;return}pinch=null;if(drag&&drag.m==='swall')swCancel(drag);drag=null;render()});
 svg.addEventListener('contextmenu',e=>{e.preventDefault();if(WALK.on||/* a finger held still on its way to a tap */tapWait||tool==='place'||polyPts||calib||detBox||walkPick)return;showCtx(e)});
