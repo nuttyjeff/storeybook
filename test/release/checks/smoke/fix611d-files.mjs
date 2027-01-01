@@ -1,6 +1,6 @@
 /* smoke checks: faults of files going in and coming out, mended on 31 Dec 2026: Cancel in the save window, two PDFs as underlay, a long PDF for the AI, damaged and locked files, the library CSV, the cost section of the report.
    No AI and no network. Each fails on the code before. What needs no browser is in test/tools/fix611d-files-suite.mjs */
-import {ev} from './_lib.mjs';
+import {ev} from './_lib.mjs';import {site} from './ai-connector-guard.mjs';import {panel} from './ai-connector-military.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms),DESK={sample:false,viewport:{width:1600,height:950}};
 const T=(id,name,fn,open=DESK)=>({id,name,open,timeout:200000,run:async pg=>{const d={};let r;try{const all=await fn(pg,d);d.errs=pg.errs.slice(0,3);d.failed=all.map((v,i)=>v?'':i).filter(x=>x!=='').join(' ');r={pass:d.failed===''&&!pg.errs.length,detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,500);r={pass:false,detail:d}}return r}});
 /* a PDF of n pages with some lines of words on each; locked: it asks for a password */
@@ -43,5 +43,25 @@ T('s-fix611d-report','A cost plan typed by element: section 6 of the design repo
   await room(pg);d.tot=await ev(pg,()=>{const o=window.__osp,S=o.S(),er={};o.cpCalc().els.forEach(e=>{er[e.k]=100});S.cost={type:'nb',basis:'ext',rate:{aa:null,nb:null},gfa:null,plan:{er}};o.markDirty();const X=o.cpCalc();return[Math.round(X.total).toLocaleString('en-SG'),X.els.length]});
   await ev(pg,()=>document.querySelector('#tab-sch').click());await w(pg,500);d.panel=await ev(pg,()=>!document.querySelector('[data-costnone]'));await pg.click('[data-costway=report]');await pg.waitForFunction(()=>/Design report/.test((document.querySelector('#sh-name')||{}).textContent||''),null,{timeout:30000});await w(pg,900);
   const t=d.rep=await ev(pg,()=>{const t=[...document.querySelectorAll('#sh-stage text')].map(e=>e.textContent).join(' '),i=t.indexOf('6. Cost summary');return t.slice(Math.max(0,i),i+1500)});
-  return[d.panel,t.includes(d.tot[0]),t.includes(`${d.tot[1]} of ${d.tot[1]}`),!/gives no cost|needs a rate/i.test(t)]})
+  return[d.panel,t.includes(d.tot[0]),t.includes(`${d.tot[1]} of ${d.tot[1]}`),!/gives no cost|needs a rate/i.test(t)]}),
+T('s-fix611d-cross','Load a site plan: an outline whose sides cross is said and cannot be placed, also not through the area; untangled it is placed. A corner of the boundary dragged across a side on the plan is said too',async(pg,d)=>{
+  const pic=await ev(pg,()=>{const c=document.createElement('canvas');c.width=1000;c.height=600;const g=c.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,1000,600);return c.toDataURL('image/png').split(',')[1]}),at=(x,y)=>ev(pg,([x,y])=>{const p=new DOMPoint(x,y).matrixTransform(document.querySelector('#sp-stage svg').getScreenCTM());return[p.x,p.y]},[x,y]),clk=async(x,y)=>{await pg.mouse.click(...await at(x,y));await w(pg,80)};
+  const see=()=>ev(pg,()=>({t:(document.querySelector('#sp-side').innerText.match(/.*cross.*|.*Untangle.*/g)||[]).join(' | '),off:document.querySelector('[data-sp=place]').disabled}));
+  await ev(pg,()=>{const t=document.querySelector('[data-tab=und]');if(t)t.click()});await pg.waitForSelector('[data-u=site]',{state:'attached'});
+  const[c]=await Promise.all([pg.waitForEvent('filechooser'),ev(pg,()=>{document.querySelector('[data-u=site]').click()})]);await c.setFiles(file('plain.png','image/png',Buffer.from(pic,'base64')));await pg.waitForSelector('#sp-stage svg');await w(pg,500);
+  for(const q of[[200,100],[700,400],[700,100],[200,400]])await clk(...q);await pg.click('[data-sp=drawdone]');d.a=await see();
+  await pg.fill('#sp-area','9600');await hear(pg);await pg.click('[data-sp=setarea]');d.area=await said(pg,'cross each other',3000);
+  await pg.click('[data-sp=measure]');await clk(300,550);await clk(500,550);await pg.fill('#sp-len','40');await pg.click('[data-sp=setlen]');d.b=await see();
+  await pg.click('[data-sp=redraw]');for(const q of[[200,100],[700,100],[700,400],[300,450]])await clk(...q);await pg.click('[data-sp=drawdone]');d.c=await see();await pg.click('[data-sp=place]');await w(pg,600);
+  const P=()=>ev(pg,()=>{const o=window.__osp.S().objs.find(o=>o.site==='boundary');return o?{id:o.id,pts:o.pts}:null});d.p=await P();
+  await hear(pg);const h=await ev(pg,()=>[...document.querySelectorAll('#plan [data-vh]')].map(e=>{const b=e.getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]}));d.h=h.length;const xs=h.map(q=>q[0]),ys=h.map(q=>q[1]),L=Math.min(...xs),X=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);
+  await pg.mouse.move(L,Y0);await pg.mouse.down();await pg.mouse.move((L+X)/2,(Y0+Y1)/2,{steps:4});await pg.mouse.move(X+(X-L)*0.06,(Y0+Y1)/2,{steps:6});await pg.mouse.up();d.say=await said(pg,'site boundary cross each other',3000);d.q=await P();
+  return[/cross each other/.test(d.a.t),d.a.off,d.area,d.b.off&&/Untangle the outline/.test(d.b.t),!/cross/.test(d.c.t)&&!d.c.off,!!d.p&&d.p.pts.length===4,d.say]}),
+T('s-fix611d-reset','Facade sizes: Reset can be pressed as soon as a slider is moved, and puts the size back',async(pg,d)=>{
+  await room(pg);await ev(pg,()=>{window.__osp.aiRunNow([{do:'building',facade:'precast'}]);document.querySelector('#d-insp .tabs [data-tab=bld]').click()});await w(pg,400);const v=()=>ev(pg,()=>({off:document.querySelector('#p-bld [data-bb=facreset]').disabled,opt:!!(window.__osp.S().bld.facadeOpt||{}).precast}));
+  d.a=await v();await pg.focus('#p-bld [data-fo="precast.pw"]');await pg.keyboard.press('ArrowRight');await w(pg,300);d.b=await v();if(!d.b.off)await pg.click('#p-bld [data-bb=facreset]');await w(pg,300);d.c=await v();return[d.a.off,!d.b.off&&d.b.opt,d.c.off&&!d.c.opt]}),
+T('s-fix611d-standards','Choose a text file in the form of an agent: the file goes below the office standards typed there, an empty file changes nothing and is said, a full box keeps what was typed',async(pg,d)=>{
+  await site(pg);await panel(pg);await ev(pg,()=>{const A=window.__osp.AICL;A.able=true});await pg.click('[data-ncp=team]');await pg.click('#aic-box [data-aic="make"]');await hear(pg);const box='#aic-mid [data-aicf="std"]',put=async t=>{await pg.setInputFiles('#aic-mid [data-aicf="file"]',file('a.txt','text/plain',Buffer.from(t)));await w(pg,400);return ev(pg,b=>[document.querySelector(b).value,document.querySelector('#toast').textContent],box)};
+  await pg.fill(box,'Corridors 1.8 m.\nEvery meeting room has a window.');d.a=await put('Doors: 900 mm.');d.b=await put('');const long=await put('x'.repeat(30000));d.c=[long[0].length,long[0].startsWith(d.a[0]),long[1]];d.e=(await put('more')).map(t=>t.slice(-90));
+  return[d.a[0]==='Corridors 1.8 m.\nEvery meeting room has a window.\n\nDoors: 900 mm.',/Added/.test(d.a[1]),d.b[0]===d.a[0]&&/empty/.test(d.b[1]),d.c[0]===20000&&d.c[1]&&/Only the first/.test(d.c[2]),/full/.test(d.e[1])]})
 ];

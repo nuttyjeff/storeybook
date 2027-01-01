@@ -25,7 +25,8 @@ const mwM=(a,b)=>{const p=mapMM([b],a)[0];return Math.hypot(p[0],p[1])/1000};
 const mwNum=v=>v.toLocaleString('en-SG',{maximumFractionDigits:v<100?1:0,minimumFractionDigits:v<100?1:0});
 /* the corners in mm, and what is wrong with them as a plot */
 const mwPlot=()=>mapMM(MW.pts,MW.pts[0]||MW.c);
-function plotBad(P){const n=P.length;if(n<3)return'Click at least three corners.';for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){if(j===i+1||(i===0&&j===n-1))continue;if(plotCross(P[i],P[i+1],P[j],P[(j+1)%n]))return'Two sides of the plot cross each other. Drag a corner to untangle them.'}
+/* do two sides of an outline cross; a corner given twice, or the first one again at the end, counts once */const plotKnot=P0=>{const P=P0.filter((p,i)=>{const q=P0[(i||P0.length)-1];return Math.hypot(p[0]-q[0],p[1]-q[1])>=1}),n=P.length;for(let i=0;i<n;i++)for(let j=i+2;j<n;j++)if((i||j<n-1)&&plotCross(P[i],P[i+1],P[j],P[(j+1)%n]))return true;return false},PLOT_KNOT='Two sides of the plot cross each other. Drag a corner to untangle them.';
+function plotBad(P){if(P.length<3)return'Click at least three corners.';if(plotKnot(P))return PLOT_KNOT;
   if(Math.abs(polyArea(P))/1e6<10)return'The plot is under 10 m²: zoom in and draw it again.';const b=bboxPts(P);if(Math.max(b.x1-b.x0,b.y1-b.y0)>2e6)return'The plot is more than 2 km across. This is for a small plot: draw a smaller one.';return''}
 function plotCross(a,b,c,d){const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),d1=o(c,d,a),d2=o(c,d,b),d3=o(a,b,c),d4=o(a,b,d);return((d1>0)!==(d2>0))&&((d3>0)!==(d4>0))}
 /* where the next corner goes: held to a right angle with, or along, a side already drawn (or north-south and east-west for the first), within 5 degrees or 7 pixels; square to the first corner

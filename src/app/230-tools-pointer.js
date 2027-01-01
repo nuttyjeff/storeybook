@@ -408,7 +408,7 @@ function SUREST(d){
   if(d.m==='vertex'&&d.moved&&d.old&&!d.o.site){followWall(d.o,d.old,d.conf?x=>x.tp===d.o.id:null);if(d.conf)schedule3D();render()}
   /* doors and windows go with the bow of their wall */if(d.m==='bulge'&&d.o.pts&&!d.o.site){followWall(d.o,d.o.pts,null,d.ob);render()}
   if(d.m==='size'){if(d.moved){markDirty();clashDirty=true;schedule3D&&schedule3D()}render();renderInspector();return}
-  if(d.m==='vertex'||d.m==='bulge'){markDirty();renderInspector();return}
+  if(d.m==='vertex'||d.m==='bulge'){markDirty();renderInspector();if(d.moved&&d.o&&isBnd(d.o)&&plotKnot(d.o.pts))toast('Two sides of the site boundary cross each other, so its area is wrong. Drag the corner back, or press Undo.');return}
   if(d.m==='marq'){/* a press on a locked wall, or a drag begun on a locked room, that picked nothing up: say why */if(d.lk&&!sel.size&&(d.lk!=='room'||Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*V.k>8))lockMsg();renderInspector();render();return}
   if(d.m==='rot'){if(d.moved){clashDirty=true;markDirty();rotLast={ids:d.ids,sel:[...sel],orig:d.orig.map(([o,c])=>[o,c]),cx:d.cx,cy:d.cy,deg:d.deg,sig:rotSig(d.ids)};if(is3D)build3D()}render();renderInspector();updateHint();if(d.moved)rotChipShow();return}
   if(d.m==='move'){if(d.moved){markDirty();clashDirty=true;if(d.held)lockMsg()}render();renderInspector();return}

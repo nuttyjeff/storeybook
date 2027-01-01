@@ -48,6 +48,11 @@ export const LIST=[
   const own={code:'MINE1',name:'My own desk'},set=()=>{LIB0();const b=LIB.find(l=>l.shape==='rect');b.rate=500;LIB.push(Object.assign({},b,own,{rate:null}));return b},go=f=>{const b=set(),n=LIB.map(l=>Object.assign({},l));f(n,n.find(l=>l.code===b.code),n.find(l=>l.code==='MINE1'));QANS=false;importLib(libToCSV(n),'x.csv');return[QST,b.name]};
   const a=go((n,b)=>{b.rate=null}),b=go((n,b,m)=>{m.name='Their bench';m.w=400}),c=go((n,b,m)=>{b.rate=600;m.rate=20;m.w+=100}),e=go(()=>{});LIB0();saveLib();
   return{ok:a[0].includes(a[1])&&/without the price/.test(a[0])&&/My own desk/.test(b[0])&&c[0]===''&&e[0]==='',d:JSON.stringify([a,b,c,e])}}],
+['plot-cross','a site boundary whose sides cross is refused from an AI, and what was there stays; a ring closed by its first corner is taken; a plan saved with a crossing one still opens',()=>{
+  const X=[[0,0],[40000,30000],[40000,0],[0,10000]],SQ=[[0,0],[40000,0],[40000,30000],[0,30000]],go=pts=>aiRun([{do:'site_boundary',pts}]),b=()=>siteBnd()&&siteBnd().pts.length;newTab(blankPlan(),true);
+  const a=go(X),n0=b(),c=go(SQ.concat([SQ[0]])),n1=b(),e=go(X),n2=b();const land=aicSiteRead({brief:{land:X.map(p=>p.map(v=>v/1000))}},'arch').no.join(),fine=aicSiteRead({brief:{land:SQ.map(p=>p.map(v=>v/1000))}},'arch').no.join();
+  siteBnd().pts=X.map(p=>p.slice());const t=planJSON();newTab(migratePlan(JSON.parse(t)).plan,true);const n3=siteBnd()&&siteBnd().pts.map(p=>p.join()).join(' ');
+  return{ok:/cross each other/.test(a.err.join())&&!n0&&!c.err.length&&n1>=4&&/cross/.test(e.err.join())&&n2===n1&&/land: two of its sides cross/.test(land)&&!/cross/.test(fine)&&n3===X.map(p=>p.join()).join(' '),d:JSON.stringify([a.err,n0,c.err,n1,e.err,n2,land,fine.slice(0,100),n3])}}],
 ['docx-tracked','a Word brief with tracked changes is read with them accepted, and field codes are not words',async()=>{
   const go=x=>aiDocx(__docx(x)),L=[];
   L.push(await go(__W(`<w:p><w:r><w:t>Office of </w:t></w:r><w:del w:id="1"><w:r><w:delText xml:space="preserve">6</w:delText></w:r></w:del><w:ins w:id="2"><w:r><w:t>8</w:t></w:r></w:ins><w:r><w:t xml:space="preserve"> storeys</w:t></w:r></w:p>`)));
