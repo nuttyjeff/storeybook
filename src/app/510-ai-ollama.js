@@ -34,7 +34,7 @@ function aiHome(){const t=AI.tab;if(!t||t===curTab)return Promise.resolve();if(!
 function aiRoofBack(pre){roofMode=!!pre.roof;roofRefObjs=[];if(roofMode){S.objs=clone(S.bld.roofFit||[]);try{roofRefObjs=bldObjs(topLevel()).filter(q=>(q.t==='wall'&&!q.site)||q.t==='room')}catch(e){}}}
 function aiRestore(pre){const t=AI.tab||curTab;if(t!==curTab){if(tabs.includes(t)){t.S=pre.S;t.dirty=!!pre.dirty;if(inASite(t)){const L=histKeep(pre,t),F=histNext(pre,t);if(histLive(t)){past=L;future=F;pastBytes=histBytes(L)}else{tabHost(t).past=L;tabHost(t).future=F}}else{const L=histKeep(pre,t);t.future=histNext(pre,t);t.past=L}saveTabData(t,t.S)}return}
   if(cmp&&cmp.snapId==null)cmp=null;AI.pending=null;S=pre.S;curTab.S=S;dirty=!!pre.dirty;aiRoofBack(pre);{const F=histNext(pre);past=histKeep(pre);future=F}pastBytes=past===pre.past?pre.bytes:histBytes(past);clashDirty=true;try{syncUnder()}catch(x){}try{aiBar()}catch(x){}$('#pname').value=S.name;renderFloorUI();render();renderInspector();if(is3D)build3D()}
-async function aiChatOllama(c,messages,onTok,schema){
+async function aiChatOllama(c,messages,onTok,schema){aiMayOut();
   /* "core" marks where the cacheable part of the instructions ends, for Claude only */const body={model:c.model,messages:messages.map(m=>{if(m.core==null)return m;const{core,spec,...r}=m;return r}),stream:true,format:schema||AI_SCHEMA,options:{num_ctx:c.ctx,temperature:0.2}};if(c.think===false)body.think=false;
   let r=await fetch(c.url.replace(/\/+$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AI.ctrl.signal});
   if(r.status===400&&body.think===false){delete body.think;r=await fetch(c.url.replace(/\/+$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AI.ctrl.signal})}
@@ -43,7 +43,7 @@ async function aiChatOllama(c,messages,onTok,schema){
   for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line)continue;let j;try{j=JSON.parse(line)}catch(e){continue}if(j.error)throw new Error(j.error);if(j.message&&j.message.content){out+=j.message.content;n++;onTok&&onTok(n,out)}}}
   return out}
 /* Claude: the Messages API straight from the browser; the answer comes through one tool whose input is the {reply, commands} object, streamed as JSON pieces. The tool is asked for in the instructions, not forced: the current models (Sonnet 5.5, Opus 5.5 and the Fable line) answer a forced tool_choice with a 400 (found by Jeff, 7 Dec 2026) */
-async function aiChatClaude(c,messages,onTok,schema,opt){const imp=opt&&opt.importTool,web=!!(opt&&opt.web)&&!aiDirect(c);{const need=aiCNeed(c);if(need)throw new Error(need)}
+async function aiChatClaude(c,messages,onTok,schema,opt){const imp=opt&&opt.importTool,web=!!(opt&&opt.web)&&!aiDirect(c);{const need=aiCNeed(c);if(need)throw new Error(need)}aiMayOut();
   const sms=messages.filter(m=>m.role==='system'),sys=sms.map(m=>m.content).join('\n\n');const msgs=[];
   /* the instructions go to Anthropic as two blocks, each marked for its prompt cache, so they are read from the cache across builds and people, not written again each time (11 Dec 2026: every build wrote about 12,000 tokens).
      The first block is the same on every request: the core instructions and the item catalogue (aiSystem, passed as "core"). The second holds what depends on the kind of request: the reference-build or routing rules and how to answer.
