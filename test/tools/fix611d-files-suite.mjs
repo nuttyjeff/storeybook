@@ -16,14 +16,38 @@ globalThis.PBOOK=(people,site)=>({'1 Project':[['Question','Answer'],['Project n
 const W=(...p)=>'<w:document><w:body>'+p.join('')+'</w:body></w:document>';
 export const LIST=[
 ['cost-sheet','the cost sheet prints the total of a typed cost plan, each percentage and how many elements are priced',()=>{
-  HALL();const all=cpCalc().els.map(e=>e.k),er={};all.forEach(k=>er[k]=100);HALL(PLAN(er,{prelim:10}));const X=cpCalc(),t=COSTSHEET();
-  const r={tot:t.includes(money(X.total)),n:t.includes(X.els.length+' of '+X.els.length),no:!/Needs a rate|No rate typed/.test(t),short:!/short of the whole/.test(t)};
+  HALL();const all=cpCalc().els.map(e=>e.k),er={};all.forEach(k=>er[k]=100);HALL(PLAN(er,{prelims:10}));const X=cpCalc(),t=COSTSHEET();
+  const r={tot:t.includes(money(X.total)),pct:X.total>X.sub&&t.includes('Preliminaries, 10%'),n:t.includes(X.els.length+' of '+X.els.length),no:!/Needs a rate|No rate typed/.test(t),short:!/short of the whole/.test(t)};
   HALL(PLAN({[all[0]]:100},{}));const s=COSTSHEET();r.part=/short of the whole building/.test(s)&&s.includes('1 of ');
   HALL();r.none=/Needs a rate/.test(COSTSHEET());HALL(PLAN({},{},2000));const o=COSTSHEET();r.one=o.includes(money(costCalc(buildingSchedule()).total))&&!/Cost plan/.test(o);
   return{ok:Object.values(r).every(Boolean),d:JSON.stringify(r)}}],
 ['cost-panel','the cost panel and the schedule CSV know of a typed cost plan',()=>{
   HALL();const k=cpCalc().els[0].k,a=costWay(costCalc());HALL(PLAN({[k]:100},{}));const b=costWay(costCalc()),c=scheduleRows().find(r=>/^Cost plan total/.test(String(r[0])));
   return{ok:/data-costnone/.test(a)&&!/data-costnone/.test(b)&&!!c&&c[1]===Math.round(cpCalc().total),d:JSON.stringify([b.slice(0,80),c])}}],
+['cost-typed','a price on a piece of furniture, a budget or a percentage is not a typed cost plan; a typed one says in the CSV what it is short of',()=>{
+  const see=()=>({ways:!/data-costnone/.test(costWay(costCalc())),sheet:/Cost plan total/.test(COSTSHEET()),csv:scheduleRows().find(r=>/^Cost plan total/.test(String(r[0])))||null}),L=[];
+  const go=c=>{HALL(c);const l=LIB.find(l=>l.shape==='rect');S.objs.push({id:'f1',t:'item',code:l.code,name:l.name,cat:l.cat,shape:'rect',x:3000,y:3000,w:l.w,d:l.d,rot:0,rate:500,gid:null});markDirty();L.push(Object.assign({furn:cpCalc().total},see()))};
+  go();go({type:'nb',basis:'ext',rate:{aa:null,nb:null},gfa:null,plan:{budget:900000,pct:{fees:7}}});HALL();const k=cpCalc().els[0].k;go(PLAN({[k]:100},{}));const all={};cpCalc().els.forEach(e=>all[e.k]=100);go(PLAN(all,{}));LIB0();
+  const none=a=>a.furn>0&&!a.ways&&!a.sheet&&!a.csv;return{ok:none(L[0])&&none(L[1])&&L[2].ways&&L[2].sheet&&/short of the whole building/.test(L[2].csv[2]),d:JSON.stringify(L)}}],
+['cost-speed','with no rate typed, the cost panel does not add up the cost plan',()=>{HALL();const C=costCalc(),f=takeoff;let n=0;takeoff=function(){n++;return f.apply(this,arguments)};try{costWay(C)}finally{takeoff=f}return{ok:n===0,d:n+' take-offs'}}],
+['cost-fees','what a cost plan leaves out is said in the words of its panel, also with a percentage for professional fees',()=>{HALL();const k=cpCalc().els[0].k;HALL(PLAN({[k]:100},{fees:7}));const t=COSTSHEET();return{ok:/Professional fees, 7%/.test(t)&&/legal and authority fees/.test(t)&&!/land, fees/.test(t),d:cpPrint(buildingSchedule()).out}}],
+['site-list','the Site list marks a building that is priced by element in its cost plan, and a total that leaves it out',()=>{
+  const el={innerHTML:''},mo={hidden:false},qs=document.querySelector;document.querySelector=s=>s==='#campus-body'?el:s==='#campus-modal'?mo:qs(s);const go=()=>{campusUI();return el.innerHTML.split('<tbody>')[1].split('</tbody>')[0]};HALL();const k=cpCalc().els[0].k,a=go();HALL(PLAN({[k]:100},{}));const b=go();HALL(PLAN({},{},2000));const c=go();document.querySelector=qs;
+  const tot=s=>s.slice(s.indexOf('Site total'));const row=s=>s.split('<tr>').find(x=>x.includes('(open)'));return{ok:!/cost plan/i.test(row(a))&&/>cost plan</.test(row(b))&&/may be short of the whole/.test(row(b))&&!/cost plan/i.test(row(c))&&/>part</.test(tot(c)),d:tot(c)}}],
+['docx-selfclosed','a Word brief with an empty field code or an empty struck-out run loses no words, and a struck-out end in a table cell keeps the cells apart',async()=>{
+  const go=x=>aiDocx(__docx(__W(x))),t=w=>`<w:r><w:t>${w}</w:t></w:r>`,L=[];
+  for(const g of['instrText','delText','delInstrText'])L.push(await go(`<w:p><w:r><w:${g} xml:space="preserve"/></w:r>${t('8 storeys')}</w:p><w:p><w:r><w:${g}>PAGE</w:${g}></w:r>${t('200 people')}</w:p>`));
+  const p=(w,del)=>`<w:p>${del?'<w:pPr><w:rPr><w:del w:id="3" w:author="a"/></w:rPr></w:pPr>':''}${t(w)}</w:p>`,c=x=>`<w:tc>${x}</w:tc>`;
+  L.push(await go(`<w:tbl><w:tr>${c(p('Clerks',1))}${c(p('40'))}</w:tr><w:tr>${c(p('Big ',1)+p('hall',1))}${c(p('1',1))}</w:tr></w:tbl>`+p('End')));
+  return{ok:L.slice(0,3).every(x=>x==='8 storeys\n200 people')&&/^Clerks\t40\s*\nBig hall\t1\s*\nEnd$/.test(L[3]),d:JSON.stringify(L)}}],
+['attach-say','several files at once: one message holds every refusal and every note',async()=>{
+  const e=s=>new TextEncoder().encode(s),f=(n,s)=>({name:n,type:'',text:async()=>s,arrayBuffer:async()=>e(s).buffer}),L=[],go=async l=>{AI.files=[];SAY='';await aiAttach(l);L.push(SAY);const n=AI.files.length;AI.files=[];return n};
+  await go([f('odd.zip','x'),f('long.txt','word '.repeat(50000))]);const n=await go([f('long.txt','word '.repeat(50000)),...[1,2,3,4,5,6,7].map(i=>f(i+'.txt','hello'))]);await go([f('a.txt','hello')]);
+  return{ok:/odd\.zip: not a type I can read/.test(L[0])&&/long\.txt is very long/.test(L[0])&&n===6&&/Six files at most\. long\.txt is very long/.test(L[1])&&L[2]==='',d:JSON.stringify(L)}}],
+['lib-price','importing a library asks before a price is lost or an item of the person\'s own is replaced by another under its code; a changed price or size asks nothing',()=>{
+  const own={code:'MINE1',name:'My own desk'},set=()=>{LIB0();const b=LIB.find(l=>l.shape==='rect');b.rate=500;LIB.push(Object.assign({},b,own,{rate:null}));return b},go=f=>{const b=set(),n=LIB.map(l=>Object.assign({},l));f(n,n.find(l=>l.code===b.code),n.find(l=>l.code==='MINE1'));QANS=false;importLib(libToCSV(n),'x.csv');return[QST,b.name]};
+  const a=go((n,b)=>{b.rate=null}),b=go((n,b,m)=>{m.name='Their bench';m.w=400}),c=go((n,b,m)=>{b.rate=600;m.rate=20;m.w+=100}),e=go(()=>{});LIB0();saveLib();
+  return{ok:a[0].includes(a[1])&&/without the price/.test(a[0])&&/My own desk/.test(b[0])&&c[0]===''&&e[0]==='',d:JSON.stringify([a,b,c,e])}}],
 ['docx-tracked','a Word brief with tracked changes is read with them accepted, and field codes are not words',async()=>{
   const go=x=>aiDocx(__docx(x)),L=[];
   L.push(await go(__W(`<w:p><w:r><w:t>Office of </w:t></w:r><w:del w:id="1"><w:r><w:delText xml:space="preserve">6</w:delText></w:r></w:del><w:ins w:id="2"><w:r><w:t>8</w:t></w:r></w:ins><w:r><w:t xml:space="preserve"> storeys</w:t></w:r></w:p>`)));
