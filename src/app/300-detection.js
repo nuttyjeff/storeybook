@@ -492,13 +492,13 @@ async function runDetect(box){
     const cw=ix1-ix0,ch=iy1-iy0;
     /* working resolution: at least 8 px across the thinnest wall when the drawing can give it (a PDF is drawn again, sharper), at most 6000 px across */
     const MAXPX=6000;let f=Math.min(1,MAXPX/Math.max(cw,ch));
-    const fromPdf=pdfDoc&&u.sc>0&&u.page>0&&u.name===pdfName+' · page '+u.page;
+    const fromPdf=u.sc>0&&underDoc(u);
     if(fromPdf){const want=Math.max(4,D.tmin/8);f=Math.min(u.mpp/want,MAXPX/Math.max(cw,ch),Math.sqrt(2.4e7/(cw*ch)));if(f<1.15)f=Math.min(1,MAXPX/Math.max(cw,ch))}
     /* a small picture (a web floor plan) is enlarged so that thin walls are a few pixels wide */
     else if(u.mpp>=19){f=Math.min(3,u.mpp/12,MAXPX/Math.max(cw,ch),Math.sqrt(2.4e7/(cw*ch)));if(f<1.15)f=Math.min(1,MAXPX/Math.max(cw,ch))}
     const Wd=Math.max(1,Math.round(cw*f)),Hd=Math.max(1,Math.round(ch*f));
     const cv=document.createElement('canvas');cv.width=Wd;cv.height=Hd;const cx=cv.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,Wd,Hd);
-    if(fromPdf&&f>1){const page=await pdfDoc.getPage(u.page);const vp=page.getViewport({scale:u.sc*f,offsetX:-ix0*f,offsetY:-iy0*f});await page.render({canvasContext:cx,viewport:vp}).promise}
+    if(fromPdf&&f>1){const page=await fromPdf.doc.getPage(u.page);const vp=page.getViewport({scale:u.sc*f,offsetX:-ix0*f,offsetY:-iy0*f});await page.render({canvasContext:cx,viewport:vp}).promise}
     else{if(f>1&&u.mpp>=24)cx.imageSmoothingEnabled=false;cx.drawImage(img,ix0*kx,iy0*kx,cw*kx,ch*kx,0,0,Wd,Hd)}
     const px=cx.getImageData(0,0,Wd,Hd).data,n=Wd*Hd,lum=new Uint8Array(n);
     for(let i=0,j=0;i<n;i++,j+=4)lum[i]=(px[j]*299+px[j+1]*587+px[j+2]*114)/1000;

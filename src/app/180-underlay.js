@@ -8,6 +8,10 @@ function updateUnderImg(){mapGroundUI();
   uimg.style.filter=(P.inv&&dark)?'invert(1) hue-rotate(180deg)':'';
 }
 let pdfDoc=null,pdfName='';
+/* the PDF each underlay came from, by the underlay's own id: after Undo, or in another tab, the page box and the sharp pictures are of the drawing that is under the plan and not of the last one loaded */
+const underPdf={},underDoc=u=>u&&u.page>0&&underPdf[u.uid]||null;
+/* why a PDF did not open, and what to do */
+const pdfWhy=(e,n)=>e&&e.name==='PasswordException'?`${n} is locked with a password. Save a copy without one and use that.`:e&&e.name==='InvalidPDFException'?`${n} is damaged or is not a PDF. Open it in a PDF reader and save it again.`:`${n} could not be read: ${e&&e.message||e}`;
 function pdfLib(){
   const lib=window.pdfjsLib||window['pdfjs-dist/build/pdf'];if(!lib)throw new Error('PDF reader did not load.');
   if(!lib.GlobalWorkerOptions.workerSrc){if(VEND.pdfWorker)lib.GlobalWorkerOptions.workerSrc=VEND.pdfWorker;else{const src=$('#pdfjs-worker-src').textContent;lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))}}
@@ -16,13 +20,13 @@ function pdfLib(){
 async function loadUnderFile(file,opt){/* the drawing belongs to the plan it was picked for: if the user has moved to another tab while it loaded, go back there first (or drop it if that tab is closed) */const home=curTab,back=()=>{if(curTab===home)return true;if(!tabs.includes(home))return false;switchTab(home);return true};
   try{
     if(/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name)){
-      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();const doc=await pdfLib().getDocument({data:buf,/* never run script made from a PDF: this reader version can be tricked into it by a crafted font (CVE-2024-4367) */isEvalSupported:false}).promise;if(!back())return;pdfDoc=doc;pdfName=file.name;
+      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();const doc=await pdfLib().getDocument({data:buf,/* never run script made from a PDF: this reader version can be tricked into it by a crafted font (CVE-2024-4367) */isEvalSupported:false}).promise.catch(e=>{throw Object.assign(new Error(pdfWhy(e,file.name||'That PDF')),{say:1})});if(!back())return;pdfDoc=doc;pdfName=file.name;
       await renderPdfPage(1);
     }else if(/^image\/(png|jpe?g|pjpeg|gif|bmp|webp|svg\+xml)$/i.test(file.type)||/\.(png|jpe?g|jfif|jpe|gif|bmp|webp|svg)$/i.test(file.name||'')){
       toast('Reading image…');
       let src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
       if(/^data:application\/octet-stream/.test(src))src=src.replace(/^data:application\/octet-stream/,'data:image/'+((file.name||'').match(/\.(\w+)$/)||[0,'png'])[1].toLowerCase().replace('jpg','jpeg').replace('jfif','jpeg'));
-      let img=await loadImg(src);let w=img.naturalWidth,h=img.naturalHeight;
+      let img=await loadImg(src).catch(()=>{throw Object.assign(new Error(`${file.name||'That picture'} is damaged or empty, so it cannot be shown. Open it in another program and save it again as PNG or JPEG.`),{say:1})});let w=img.naturalWidth,h=img.naturalHeight;
       if(!w||!h)throw new Error('the image has no size');
       /* very large scans: keep up to 8000 px on the long side so the plan file stays a sensible size */
       if(Math.max(w,h)>8000){const f=8000/Math.max(w,h);const cv=document.createElement('canvas');cv.width=Math.round(w*f);cv.height=Math.round(h*f);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);src=cv.toDataURL('image/jpeg',0.9);w=cv.width;h=cv.height}
@@ -31,7 +35,7 @@ async function loadUnderFile(file,opt){/* the drawing belongs to the plan it was
       if(!back())return;pdfDoc=null;setUnder(src,w,h,file.name||'Pasted image',0,0);
     }else if(/\.(heic|heif|tiff?|dwg|dxf)$/i.test(file.name||''))toast('That format cannot be read here. Save or export it as PDF, PNG or JPEG first.');
     else toast('Pick a PDF, PNG or JPEG file.');
-  }catch(e){console.error(e);toast('Could not read that file: '+(e.message||e))}
+  }catch(e){if(!(e&&e.say))console.error(e);toast(e&&e.say?e.message:'Could not read that file: '+(e.message||e))}
 }
 /* a new label's text box takes the keyboard at once: with a 30 ms wait the first letter typed went to the tool shortcuts instead (the name came out as "rom page one" in the two-pages test on a busy machine, 2 Dec 2026). The wait stays only as a fallback for when the box is not drawn yet */
 let LBL_UNTIL=0,LBL_SEL=false;
@@ -43,20 +47,21 @@ addEventListener('keydown',e=>{if(Date.now()>LBL_UNTIL)return;if(e.ctrlKey||e.me
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image failed'));i.src=src});
 async function renderPdfPage(n){
   if(!pdfDoc)return;n=Math.max(1,Math.min(pdfDoc.numPages,n|0));
-  const page=await pdfDoc.getPage(n);const v1=page.getViewport({scale:1});
+  const doc=pdfDoc,name=pdfName;const page=await doc.getPage(n);const v1=page.getViewport({scale:1});
   const sc=Math.min(4,4800/Math.max(v1.width,v1.height));const vp=page.getViewport({scale:sc});
   const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
   await page.render({canvasContext:cx,viewport:vp}).promise;
   const src=cv.toDataURL('image/jpeg',0.88);
   // PDF points: 1 pt = 1/72 in. Default scale assumes 1:100 at the drawn size, calibrate to confirm.
   const mpp=(25.4/72)/sc*100;
-  setUnder(src,cv.width,cv.height,pdfName+' · page '+n,n,mpp,sc);
+  setUnder(src,cv.width,cv.height,name+' · page '+n,n,mpp,sc,{doc,name});
 }
-function setUnder(src,w,h,name,page,mpp,sc){
+function setUnder(src,w,h,name,page,mpp,sc,pdf){
   checkpoint();
-  const prev=S.underlay;const id=uid();underCache[id]=src;
+  const prev=S.underlay;const id=uid();underCache[id]=src;if(pdf)underPdf[id]=pdf;
   S.underlay={uid:id,src,w,h,name,page:page||0,sc:sc||0,mpp:mpp||(30000/w),x:prev?prev.x:0,y:prev?prev.y:0,op:prev?prev.op:0.6,visible:true,calibrated:false};
-  if(prev&&prev.calibrated&&prev.sc&&sc){S.underlay.mpp=prev.mpp*prev.sc/sc;S.underlay.calibrated=true}
+  /* the scale is kept from page to page of one PDF (the same file loaded again counts). Another drawing may be at another scale, so it is set anew */const was=underDoc(prev),same=!!(prev&&pdf&&(was&&was.doc===pdf.doc||String(prev.name||'').replace(/ · page \d+$/,'')===pdf.name));
+  if(same&&prev.calibrated&&prev.sc&&sc){S.underlay.mpp=prev.mpp*prev.sc/sc;S.underlay.calibrated=true}
   syncUnder();showTab('und');fit();toast(S.underlay.calibrated?'Underlay loaded at the same scale.':'Floor plan loaded. Next: set its scale, then detect walls.');
 }
 

@@ -227,7 +227,7 @@ async function spMaybeSite(src,w,h,name,onNot){let r=null;try{r=await spFindURL(
 /* the plain route: a site plan loaded on its own (Underlay panel), or the underlay already in the plan */
 const spFileIn=(()=>{const i=document.createElement('input');i.type='file';i.accept='image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.webp';i.hidden=true;document.body.appendChild(i);
   i.addEventListener('change',async()=>{const f=i.files[0];i.value='';if(!f)return;try{const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});const r=await spFindURL(src);if(!r)throw new Error('the image has no size');
-    spOpen({src,w:r.w,h:r.h,name:f.name,find:r.find,onNot:()=>setUnder(src,r.w,r.h,f.name||'Image',0,0)})}catch(e){toast('Could not read that picture: '+(e.message||e))}});return i})();
+    spOpen({src,w:r.w,h:r.h,name:f.name,find:r.find,onNot:()=>setUnder(src,r.w,r.h,f.name||'Image',0,0)})}catch(e){toast(e&&e.message==='image failed'?'That picture is damaged or empty, so it cannot be shown. Open it in another program and save it again as PNG or JPEG.':'Could not read that picture: '+(e.message||e))}});return i})();
 async function spFromUnderlay(){const u=S.underlay;if(!u||!u.src)return;let r=null;try{r=await spFindURL(u.src)}catch(e){}if(!r){toast('Could not read the underlay picture');return}
   spOpen({src:u.src,w:u.w||r.w,h:u.h||r.h,name:u.name,find:r.find,mpp:u.calibrated?u.mpp*(u.w&&r.w?u.w/r.w:1):0})}
 $('#p-und').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;if(b.dataset.u==='site')spFileIn.click();else if(b.dataset.u==='sitefind')spFromUnderlay()});

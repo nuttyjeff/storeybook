@@ -9,7 +9,7 @@ function renderUnderPanel(){
   <p class="muted" style="margin-top:6px">Drag a box around the building to skip the title block and notes. Check the result against the drawing. Undo removes it in one step.</p>`;
   const cal=calib&&calib.length===2?Math.hypot(calib[1][0]-calib[0][0],calib[1][1]-calib[0][1]):0;
   el.innerHTML=`<p class="big">Floor plan underlay</p><p class="muted">${esc(u.name||'')}</p>
-  ${pdfDoc&&pdfDoc.numPages>1?`<div class="fld" style="margin-top:8px"><label>Page (of ${pdfDoc.numPages})<input type="number" min="1" max="${pdfDoc.numPages}" id="u-page" value="${u.page||1}"></label><label>&nbsp;<button class="btn sm" type="button" data-u="page">Show page</button></label></div>`:''}
+  ${underDoc(u)&&underDoc(u).doc.numPages>1?`<div class="fld" style="margin-top:8px"><label>Page (of ${underDoc(u).doc.numPages})<input type="number" min="1" max="${underDoc(u).doc.numPages}" id="u-page" value="${u.page||1}"></label><label>&nbsp;<button class="btn sm" type="button" data-u="page">Show page</button></label></div>`:''}
   <div class="sec">Scale</div>
   ${calib?(calib.length<2?`<p class="muted">Click two points on the plan that are a known distance apart, such as a gridline spacing or a dimensioned wall.</p><div class="row"><button class="btn sm" type="button" data-u="cancel">Cancel</button></div>`:`<div class="fld"><label class="full">Real length between the points (mm)<input type="number" id="cal-len" placeholder="e.g. 8400"></label></div><p class="muted">Currently reads ${fmt(cal)} mm.</p><div class="row"><button class="btn sm primary" type="button" data-u="apply">Apply scale</button><button class="btn sm" type="button" data-u="cancel">Cancel</button></div>`)
    :`<p class="muted">${u.calibrated?'Calibrated. Check it with the Measure tool against a known dimension.':(u.sc?'Not calibrated yet. A PDF opens at an assumed 1:100.':'Not calibrated yet. An image has no scale, so set one from a dimension you know, such as a gridline spacing.')}</p><div class="row"><button class="btn sm${u.calibrated?'':' primary'}" type="button" data-u="cal">${u.calibrated?'Recalibrate':'Calibrate from two points'}</button></div>`}
@@ -23,7 +23,7 @@ function renderUnderPanel(){
 $('#p-und').addEventListener('click',async e=>{const b=e.target.closest('[data-u]');if(!b)return;const a=b.dataset.u;const u=S.underlay;
   if(a==='load')$('#f-under').click();
   else if(a==='pasteimg'){try{const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){const bl=await it.getType(t);loadUnderFile(new File([bl],'Pasted floor plan.'+(t.split('/')[1]||'png').replace('jpeg','jpg'),{type:t}));return}}toast('There is no image on the clipboard. Copy the floor plan image first.')}catch(err){toast('The browser blocked clipboard access. Click the plan and press Ctrl V instead.')}}
-  else if(a==='page'){await renderPdfPage(num($('#u-page').value,1))}
+  else if(a==='page'){const k=underDoc(u);if(!k)return;pdfDoc=k.doc;pdfName=k.name;await renderPdfPage(num($('#u-page').value,1))}
   else if(a==='cal'){calib=[];underMove=false;setTool('select');renderUnderPanel();updateHint()}
   else if(a==='cancel'){calib=null;renderUnderPanel();updateHint();render()}
   else if(a==='apply'){const real=num($('#cal-len').value,0);const m=Math.hypot(calib[1][0]-calib[0][0],calib[1][1]-calib[0][1]);if(!(real>0)||m<1)return toast('Enter the real length in mm');checkpoint();const f=real/m;const p=calib[0];u.x=p[0]-(p[0]-u.x)*f;u.y=p[1]-(p[1]-u.y)*f;u.mpp*=f;u.calibrated=true;calib=null;
