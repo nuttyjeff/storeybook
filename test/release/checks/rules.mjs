@@ -94,7 +94,7 @@ export async function run(b){
     await closeTab(pg)}
   /* D: every dialog in the page, found by role, not by a list */
   {await fresh(pg);const before=await ids(pg);await ACTIONS[0].run(pg);let item=await selNew(pg,before);
-    const dl=await pg.evaluate(()=>[...document.querySelectorAll('[role=dialog]')].map(e=>({id:e.id,label:e.getAttribute('aria-label')||''})));
+    const dl=await pg.evaluate(()=>[...document.querySelectorAll('[role=dialog]')].map(e=>({id:e.id,label:e.getAttribute('aria-label')||(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(i=>(i&&document.getElementById(i)||{}).textContent||'').join(' ').trim()})));
     /* panels that are meant to sit beside the plan while you work, and the search box, which has its own keys */
     const beside=['ai-panel','cmdk'];
     R.push(row('rule-dialog-found',`Rule D (dialogs): the page has dialogs to check, and each has an id`,dl.length>=6&&dl.every(d=>d.id),dl.map(d=>d.id).join(' ')));
