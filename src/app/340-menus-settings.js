@@ -59,10 +59,10 @@ $('#m-png').addEventListener('click',()=>{closePops();exportPNG()});
 $('#m-fire')&&$('#m-fire').addEventListener('click',()=>{closePops();showTab('fire',true);egressRun()});
 /* nothing drawn: say so, as the PNG export does, instead of reporting an empty file as exported (audit X13) */
 const planEmpty=all=>{if(!all)return !S.objs.length&&!roofMode;try{if(S.objs.length)return false;const b=S.bld;return !(b&&((b.roofFit||[]).length||(b.typical||[]).length||b.levels.some(l=>(l.base||[]).length||(l.fit||[]).length)))}catch(e){return false}};
-$('#m-dxf')&&$('#m-dxf').addEventListener('click',()=>{closePops();if(planEmpty())return toast('Draw something first');const nm=((S.name||'plan')+' '+(S.bld?levelNames(S.bld)[bldLevel(S).id]:'')).trim().replace(/[\\/:*?"<>|]+/g,'-');partRun('draw',()=>{saveText(nm+'.dxf',exportDXF(),'application/dxf','.dxf','AutoCAD DXF');toast('DXF exported (current floor, mm) — opens in AutoCAD, import into Revit as a reference')})});
+$('#m-dxf')&&$('#m-dxf').addEventListener('click',()=>{closePops();if(planEmpty())return toast('Draw something first');const nm=((S.name||'plan')+' '+(S.bld?levelNames(S.bld)[bldLevel(S).id]:'')).trim().replace(/[\\/:*?"<>|]+/g,'-');partRun('draw',()=>{saveText(nm+'.dxf',exportDXF(),'application/dxf','.dxf','AutoCAD DXF').then(r=>{if(r)toast('DXF exported (current floor, mm) — opens in AutoCAD, import into Revit as a reference')})})});
 /* IFC4 export: storeys, walls, floor slabs and columns — a 3D model Revit imports as BIM elements */
 /* the whole building: 479-sheets-3-cad.js */
 function exportIFC(){ensureBld(S);syncFloorOut(S);return shIFC()}
-$('#m-ifc')&&$('#m-ifc').addEventListener('click',()=>{closePops();if(planEmpty(true))return toast('Draw something first');const nm=(S.name||'building').replace(/[\\/:*?"<>|]+/g,'-');partRun('draw',()=>{saveText(nm+'.ifc',exportIFC(),'application/x-step','.ifc','IFC model');toast('IFC model exported (all floors, metres) — open or link in Revit')})});
+$('#m-ifc')&&$('#m-ifc').addEventListener('click',()=>{closePops();if(planEmpty(true))return toast('Draw something first');const nm=(S.name||'building').replace(/[\\/:*?"<>|]+/g,'-');partRun('draw',()=>{saveText(nm+'.ifc',exportIFC(),'application/x-step','.ifc','IFC model').then(r=>{if(r)toast('IFC model exported (all floors, metres) — open or link in Revit')})})});
 $('#m-keys').addEventListener('click',e=>{e.stopPropagation();closePops();openKeys()});
 
