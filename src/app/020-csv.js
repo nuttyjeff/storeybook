@@ -4,7 +4,7 @@ function parseCSV(text){
   text=String(text).replace(/^﻿/,'');
   for(let i=0;i<text.length;i++){const c=text[i];
     if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
-    else if(c==='"')q=true;
+    /* a quote opens a quoted text only at the start of a cell: in Shelf 6" deep it is the inch mark */else if(c==='"'&&!f.trim()){f='';q=true}
     else if(c===','){row.push(f);f=''}
     else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[]}
     else f+=c}
@@ -31,7 +31,8 @@ const compsStr=c=>(c||[]).map(x=>`${x.code}@${Math.round(x.x)},${Math.round(x.y)
 const outlineIn=s=>{const p=String(s||'').split(';').map(t=>t.split(',').map(v=>parseFloat(v))).filter(q=>q.length===2&&q.every(isFinite));return p.length>2?p:null},outlineStr=p=>(p||[]).map(q=>r1(q[0])+','+r1(q[1])).join(';');
 /* a number as people and Excel write it: 1,800 and 1 800 are eighteen hundred, S$ 1,250.50 is a price */
 const csvNum=(v,d)=>{v=String(v==null?'':v).trim().replace(/^S?\$\s*/i,'');if(/^[-+]?\d{1,3}([,'\s]\d{3})+(?!\d)/.test(v))v=v.replace(/(\d)[,'\s](?=\d{3}(?!\d))/g,'$1');else if(/^[-+]?\d+,\d{1,2}$/.test(v))v=v.replace(',','.');return num(v,d)};
-function libFromCSV(text){
+/* said: what was left out is counted in it, for a file a person brings in */
+function libFromCSV(text,said){
   const rows=parseCSV(text);if(!rows.length)throw new Error('The file is empty.');
   const h=rows[0].map(x=>x.trim().toLowerCase());
   const ix=k=>h.indexOf(k);
@@ -41,10 +42,11 @@ function libFromCSV(text){
   const out=[];
   rows.slice(1).forEach((r,n)=>{
     const comps=parseComps(g(r,'components'));const isSet=g(r,'shape').toLowerCase()==='set'||comps.length>0;
-    const w=csvNum(g(r,'width_mm')),d=csvNum(g(r,'depth_mm')),poly=/^poly$/i.test(g(r,'shape')),pts=poly?outlineIn(g(r,'outline_mm')):null;if(!g(r,'name'))return;if(!isSet&&!(w>0&&d>0))return;if(isSet&&!comps.length)return;
+    const w=csvNum(g(r,'width_mm')),d=csvNum(g(r,'depth_mm')),poly=/^poly$/i.test(g(r,'shape')),pts=poly?outlineIn(g(r,'outline_mm')):null;if(!g(r,'name')||!isSet&&!(w>0&&d>0)||isSet&&!comps.length){if(said)said.out++;return}
+    /* 1.6 by 0.8 is metres and 5' 3" is feet: not a size in mm */if(said&&!isSet&&w<10&&d<10){said.tiny++;return}if(said&&!isSet&&(w<10||d<10))said.thin++;
     out.push({code:libWord(g(r,'code'))||('ITEM'+(n+1)),name:g(r,'name'),cat:libWord(g(r,'category'))||(isSet?'Workstation set':'Custom'),shape:isSet?'set':poly?(pts?'poly':'rect')/* no outline kept (a library saved before 26 Dec 2026): a box of its size */:(g(r,'shape')||'rect'),w:w||1000,d:d||1000,h:pos(g(r,'height_mm'),750),a:csvNum(g(r,'leg_mm'),0),seats:pos(g(r,'seats'),0),cf:pos(g(r,'clear_front_mm'),0),cb:pos(g(r,'clear_back_mm'),0),nests:/^(y|yes|true|1)$/i.test(g(r,'nests')),rate:g(r,'unit_rate')===''?null:pos(g(r,'unit_rate'),null),pts,comps:isSet?comps:null,arms:g(r,'arm_rests')===''?null:/^(y|yes|true|1)$/i.test(g(r,'arm_rests')),disc:g(r,'discipline')||undefined,grp:g(r,'group')||undefined,mount:isSet?undefined:mountIn(g(r,'mount')),mh:g(r,'mount_height_mm')===''?undefined:Math.max(0,csvNum(g(r,'mount_height_mm'),0))});
   });
-  if(!out.length)throw new Error('No usable rows found. Check width_mm and depth_mm are numbers.');
+  if(!out.length)throw new Error(said&&said.tiny?'No usable rows found. width_mm and depth_mm must be in millimetres: a desk is 1600 by 800, not 1.6 by 0.8.':'No usable rows found. Check width_mm and depth_mm are numbers.');
   resolveSets(out);
   return out;
 }

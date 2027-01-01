@@ -12,7 +12,7 @@ async function dropIn(e){e.preventDefault();dragDepth=0;$('#drop').hidden=true;
   if(/\.json$/i.test(f.name)){const all=[...e.dataTransfer.files];if(all.length<2){openPlanText(await f.text(),null,f.name);return}
     /* several plans at once: one after the other, each in its tab, and what was not opened is said */const ok=[],no=[],told=new Map(),nms=L=>L.slice(0,4).join(', ')+(L.length>4?` and ${L.length-4} more`:'');for(const q of all){if(!/\.json$/i.test(q.name)){no.push(q.name);continue}let r;const said=[];try{const t=await q.text();OPEN_SAID=said;r=await openPlanText(t,null,q.name)}catch(x){r=String(x&&x.message||x)}finally{OPEN_SAID=null}if(r&&typeof r!=='string'){ok.push(q.name);new Set(said).forEach(n=>told.set(n,(told.get(n)||[]).concat(q.name)))}else no.push(q.name+(r?` (${r.replace(/\.$/,'')})`:''))}
     const head=[ok.length?`Opened ${nms(ok)}`:'',no.length?`Not opened: ${nms(no)}`:''].filter(Boolean).join('. ');if(told.size)notice(head,[...told].map(([n,L])=>`${nms(L)}: ${n}`),'');else toast(head)}
-  else if(/\.csv$/i.test(f.name))importLib(await f.text(),f.name);
+  else if(/\.csv$/i.test(f.name))importLib(await csvText(f),f.name);
   else{/* the list is empty once the drop is over */const all=[...e.dataTransfer.files],pdf=all.some(q=>/\.pdf$/i.test(q.name)||q.type==='application/pdf');if(!(pdf&&await kitPart()&&await KITX.kskDrop(all)))loadUnderFile(f)}
 }
 /* a file let go of outside the drawing: on the top bar and the tabs it opens as it does on the drawing. Anywhere else nothing happens; the browser no longer takes the file for itself */
