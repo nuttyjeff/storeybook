@@ -22,7 +22,7 @@ const CN_CHECKS='StoreyBook\'s checks',cnWho=k=>{k=cnId(k);return k==='checks'?C
 /* the parts of the mechanical engineer's note, one heading each; and what is asked for in one AI request, as all the rules together do not fit in one */
 const CN_PARTS=[['air','Air conditioning and ventilation'],['plumb','Plumbing'],['fire','Fire services']],CN_ASKS={air:['air'],pf:['plumb','fire']},cnPartOf=d=>d==='plumb'||d==='fire'?d:'air';
 const CN_BEDS=/^(BED|BUNK)|bunk|\bbed\b/i,/* the app's own beds (495), and any other thing that is called one */cnBedsIn=objs=>objs.reduce((a,L)=>a+L.filter(o=>o.t==='item').reduce((s,o)=>s+(slpThing(o)?slpBeds(o):CN_BEDS.test((o.code||'')+' '+(o.name||''))?/bunk|double.?deck/i.test((o.code||'')+' '+(o.name||''))?2:1:0),0),0);
-const cnM=v=>(v/1000).toFixed(1)+' m',cnM2=v=>fmt(Math.round(v))+' m²',cnN=v=>fmt(Math.round(v)),cnS=(n,w,p)=>`${cnN(n)} ${n===1?w:p||w+'s'}`;
+const cnM=v=>(v/1000).toFixed(1)+' m',cnM2=v=>fmt(Math.round(v))+' m²',cnN=v=>fmt(Math.round(v)),cnS=(n,w,p)=>`${cnN(n)} ${n===1?w:p||wordsMany(w)}`;
 const CN_NUM=['no','one','two','three','four','five','six','seven','eight','nine','ten'],cnW=n=>CN_NUM[n]||cnN(n),cnCap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 /* the plan as it is, measured. Every part stands by itself: one that fails is left out */
 function consultFacts(G){return archAll(consultFactsG(G))}

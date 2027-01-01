@@ -151,13 +151,13 @@ function progPlan(p,c){const units=progBrief(p,c).rooms,S_=progStack(p,c,units),
   lay.forEach((L,f)=>{const cm=[],nm='L'+(f+1),H=L.H,rc=(name,x,y,w,h,zone)=>cm.push(Object.assign({do:'room',name,x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h)},zone?{zone}:{})),door=(x,y,rot,w,exit)=>cm.push(Object.assign({do:'door',x:Math.round(x),y:Math.round(y),rotation:rot,width:w},exit?{exit:true}:{}));
     const ht=hts[f];cm.push({do:'floor',floor:nm,unique:true,floor_to_floor:Math.round(ht*1000)},{do:'go_floor',floor:nm});
     /* cores: the same place on every floor */
-    rc('Stair 1',0,0,cw,3400);door(cw,1700,90,1000,true);rc('Lift lobby',0,3400,cw,3800);door(cw,5300,90,1800);
+    rc('Stair 1',0,0,cw,3400);door(cw,1700,90,1000,true);rc('Lift lobby',0,3400,cw,3800);/* in front of the lifts, which stand against the back wall: in the middle of the lobby they left 650 mm before their doors (1 Jan 2027) */door(cw,6200,90,1800);
     let yy=7200;const tH=Math.max(2500,Math.min(PL.toilets*1e6/cw,H-7200-meA*1e6/cw)),mH=meA*1e6/cw;
     if(H-yy<tH+mH*0.9){warn.push(nm+': the core column is too short for its plant room')}
     rc('Toilets '+nm,0,yy,cw,tH);door(cw,yy+tH/2,90,900);yy+=tH;if(meA){const h=Math.min(mH,H-yy);if(h>1500){rc('M&E plant room '+(st>1?f+1:'').toString().trim(),0,yy,cw,h);door(cw,yy+h/2,90,1800);yy+=h}}
     if(H-yy>=1500){rc('Services '+nm,0,yy,cw,H-yy);door(cw,yy+(H-yy)/2,90,900)}else if(H-yy>0){cm[cm.length-2].h+=Math.round(H-yy)}
     rc('Stair 2',X,0,PL.sw,PL.sh);door(X,PL.cor/2,90,1000,true);
-    if(f===0)cm.push({do:'place',code:'ST2654',x:Math.round(cw/2),y:1700,rotation:90},{do:'place',code:'LF2425',x:Math.round(cw/2-1400),y:3400+1900},{do:'place',code:'LF2425',x:Math.round(cw/2+1400),y:3400+1900},{do:'place',code:'ST2654',x:X+PL.sw/2,y:PL.sh/2});
+    if(f===0)cm.push({do:'place',code:'ST2654',x:Math.round(cw/2),y:1700,rotation:90},{do:'place',code:'LF2425',x:Math.round(cw/2-1400),y:3400+1300},{do:'place',code:'LF2425',x:Math.round(cw/2+1400),y:3400+1300},{do:'place',code:'ST2654',x:X+PL.sw/2,y:PL.sh/2});
     /* corridor: a comb, the spine down the core side and a finger along each row */
     const pts=[[cw,0],[X,0],[X,PL.cor],[xs,PL.cor]];L.fingers.slice(1).forEach(([a,b])=>{pts.push([xs,a],[X,a],[X,b]);if(b<H)pts.push([xs,b])});if(pts[pts.length-1][1]<H)pts.push([xs,H]);else pts.push([xs,H]);pts.push([cw,H]);
     cm.push({do:'room',name:'Corridor '+nm,pts:pts.filter((q,i,a)=>!i||q[0]!==a[i-1][0]||q[1]!==a[i-1][1])});
