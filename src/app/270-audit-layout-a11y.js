@@ -196,8 +196,24 @@ function edUnit(t){if(!t._u)return;const s=t.value;t._u=0;t.type='number';const 
   t.value=n;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})));if(num(t.value,NaN)!==num(was,NaN)){t._nz=past.length>h?1:2;t._nw=was}}
 document.addEventListener('input',e=>{if(e.isTrusted&&e.target._nz)e.target._nz=0},true);
 addEventListener('keydown',e=>{const t=e.target;if(!t||!t._u&&!t._nz||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z')return;e.preventDefault();e.stopImmediatePropagation();const z=t._nz;t._nz=0;
-  if(t._u){t._u=0;t.type='number';t.value=t._was!=null?t._was:t.defaultValue;edBack(t)}else if(z===1){t.blur();undo()}else{t.value=t._nw;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})))}},true);
+  if(t._u){t._u=0;t.type='number';t.value=t._was!=null?t._was:t.defaultValue;edBack(t)}else if(z===1){t.blur();undo()}else{t.value=t._nw;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})));/* and the next one goes on from there */t._tv=t.value;t._tn=true}},true);
 document.addEventListener('focusin',e=>{const t=e.target;if(edNum(t)&&!t._u){t._was=t.value;t._nz=0}});
+/* ---- Ctrl+Z after Enter in any box of the side panels ----
+   Enter takes the figure and leaves the cursor in the box. Ctrl+Z then went to the browser, which took back one digit at a time, and each rest of a figure was a new size: 1310 became 131, 13, 1
+   (1 Jan 2027). As in SketchUp it takes the whole value back: the step the value made, or, where it made none (the settings of a tool), the value from before, one after the other. A value that
+   changed nothing (refused, or the one that was there) is nothing to take back: the plan's last step is another matter and stays. Once all that the box took is back, Ctrl+Z is the plan's.
+   While something is half typed it stays the box's own. The boxes of heights in Floors have their own rule (660).
+   t._ty {top,was}: what Undo and the box had at the first key of the value being typed. t._tv: the value in force. t._th: what the box took since the cursor came in, {step,was,now}. t._tr: taken back, for Ctrl+Y. t._tn: some of it is back, t._tx: something was typed */
+const tyBox=t=>!!t&&t.tagName==='INPUT'&&/^(?:number|text)$/.test(t.type)&&!t._u&&!!t.closest&&!!t.closest('#p-sel,#p-bld,#p-sch,#p-fire,#p-notes,#p-und,#p-secz')&&!t.dataset.lv&&!t.dataset.bk;
+/* the value that was there typed again: the step its first key made changes nothing, and goes */const tySame=t=>{const y=t._ty;if(y&&t.value===t._tv&&past[past.length-1]!==y.top){editSession=false;edDrop()}};
+document.addEventListener('focusout',e=>{if(tyBox(e.target))tySame(e.target)},true);
+const tyPut=(t,v)=>{t.value=v;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})));t._tv=t.value};
+document.addEventListener('focusin',e=>{const t=e.target;if(tyBox(t)){t._ty=null;t._tv=t.value;t._th=[];t._tr=[];t._tn=t._tx=false}});
+addEventListener('input',e=>{const t=e.target;if(!e.isTrusted||!tyBox(t))return;t._tx=true;if(!t._ty)t._ty={top:past[past.length-1],was:t._tv!=null?t._tv:t.defaultValue}},true);
+addEventListener('change',e=>{const t=e.target,y=t._ty;if(!e.isTrusted||!tyBox(t))return;t._ty=null;/* once it has been taken: what the box holds then */setTimeout(()=>{t._tv=t.value;if(y){(t._th=t._th||[]).push({step:past[past.length-1]!==y.top,was:y.was,now:t.value});t._tr=[]}},0)},true);
+addEventListener('keydown',e=>{const t=e.target,k=(e.key||'').toLowerCase();if(!(e.ctrlKey||e.metaKey)||e.altKey||k!=='z'&&k!=='y'||!tyBox(t))return;const y=t._ty,H=t._th||[],R=t._tr||[];if(y&&(t.value!==t._tv||t.validity.badInput)||!t._tx&&!t._tn)return;
+  e.preventDefault();e.stopImmediatePropagation();tySame(t);t._ty=null;const plan=f=>{t.blur();f()};if(k==='y'||e.shiftKey){const h=R.pop();if(h){tyPut(t,h.now);H.push(h)}else plan(redo);return}
+  const h=H.pop();if(!h){if(t._tn)plan(undo);return}if(h.step)plan(undo);else if(h.was!==h.now){tyPut(t,h.was);R.push(h);t._tn=true}},true);
 ['keydown','pointerdown'].forEach(k=>addEventListener(k,e=>{const t=e.target;if(t&&t._lim&&(k==='pointerdown'||!/^\d$/.test(e.key)))t._lim=0},true));
 document.addEventListener('beforeinput',e=>{const t=e.target,d=e.data;if(t&&t.type==='number'&&t._lim&&performance.now()-t._lim<700&&edNum(t)){/* the rest of a figure that was too large, still being typed */t._lim=performance.now();if(d)e.preventDefault();return}
   if(!d||!e.cancelable||!edNum(t)||t._u||!/[^\d.eE+-]/.test(d)||!edMm(t))return;e.preventDefault();const v=t.value,all=d.length>1&&isFinite(edRead(d))||!!v&&String(getSelection())===v;t._u=1;t.type='text';t.value=all||t.validity.badInput?d:v+d;t.setSelectionRange(t.value.length,t.value.length)},true);

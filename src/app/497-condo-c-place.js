@@ -36,7 +36,7 @@ const CF={
   pets:{n:'Pet corner',re:/\b(?:pet'?s?'?|dogs?)(?: (?:corner|play|run|park|area|garden))\b/,sh:'xpets',rank:8,edge:1,far:['pool','play']},
   yoga:{n:'Yoga deck',re:/\byoga (?:deck|corner|area|pavilion)\b/,size:[[8000,5000]],rank:10,near:['lawn'],make:(w,d)=>({w,d,parts:[Object.assign(cfPart('xpave',0,0,w,d,0,{joint:150},'Yoga deck'),{col:'#a67c52',h:120})]})},
   guard:{n:'Guardhouse with barriers',re:/\bguard ?(?:houses?|posts?)(?: with barriers?)?\b/,sh:'xguard',rank:0,gate:1,edge:1},
-  drop:{n:'Drop-off porch',re:/\bdrop ?-?offs?(?: (?:porch|area|point|canopy))?\b|\barrival (?:plaza|court)\b/,sh:'xdrop',rank:2,near:['tower']},
+  drop:{n:'Drop-off porch',re:/\bdrop ?-?offs?(?: (?:porch|area|point|canopy))?\b|\barrival (?:plaza|court)\b/,sh:'xporch',rank:2,near:['tower']},
   bin:{n:'Bin centre',re:/\b(?:bin|refuse|rubbish|waste) ?(?:cent(?:re|er)s?|rooms?|points?|stores?)\b/,sh:'xbinc',rank:4,edge:1,near:['road'],far:['pool','play','bbq']},
   substation:{n:'Electrical substation',re:/\b(?:electrical |electric |power )?sub ?-?stations?\b/,sh:'xsubs',rank:4,edge:1,near:['road'],far:['pool','play']},
   /* the top of a shaft that airs a car park: a low concrete kerb with a grille on it */vent:{n:'Ventilation shaft',re:/\bventilation (?:shafts?|openings?)\b|\bvent shafts?\b/,size:[[1500,1500]],rank:9,edge:1,far:['pool','play'],make:(w,d)=>({w,d,parts:[Object.assign(cfPart('xpave',0,0,w,d,0,{joint:0},'Ventilation shaft'),{col:'#b9b5ab',h:1100}),Object.assign(cfPart('xpave',0,0,Math.max(200,w-300),Math.max(200,d-300),0,{joint:150},'Grille'),{col:'#4a4f54',h:1130})]})},

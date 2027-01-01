@@ -45,7 +45,7 @@ function syncApply(t,text){/* a tower comes packed from storage (012-store-pack.
   /* the floor on screen is this window's own */if(merged.bld&&mine.bld&&Array.isArray(merged.bld.levels)&&merged.bld.levels.some(l=>l.id===mine.bld.active))merged.bld.active=mine.bld.active;
   if(syncEq(merged,mine))return;
   /* the drawing under the plan: the other window's picture, or this one's if it is the same drawing (a save too big for storage leaves the picture out) */
-  if(merged.underlay){const u=merged.underlay,src=theirs.underlay&&theirs.underlay.uid===u.uid&&theirs.underlay.src||plan.underlay&&plan.underlay.uid===u.uid&&plan.underlay.src||underCache[u.uid]||null;u.src=src;if(u.uid&&src)underCache[u.uid]=src}
+  if(merged.underlay){const u=merged.underlay,src=theirs.underlay&&theirs.underlay.uid===u.uid&&theirs.underlay.src||plan.underlay&&plan.underlay.uid===u.uid&&plan.underlay.src||underCache[u.uid]||null;u.src=src;if(u.uid&&src)underCache[u.uid]=src;/* My plans may have it (493) */if(!src)picWant(t)}
   const into=p=>{const rf=p===S&&roofMode;Object.keys(p).forEach(k=>{if(!(k in merged))delete p[k]});Object.assign(p,merged);if(rf)p.objs=clone(p.bld.roofFit||[]);else syncFloorIn(p)};
   if(cur){histPush(t,snapState(),sy&&sy.step);into(S);blkLink(true);restoreState(snapState())/* redraws everything and autosaves the merged plan, so all windows end up the same */;renderInspector();updateHint()}
   else{const keepS=S,keepR=roofMode;let snap=null;try{S=t.S;roofMode=false;snap=snapState()}finally{S=keepS;roofMode=keepR}histPush(t,snap,sy&&sy.step);into(t.S);t.dirty=true;t.edN=(t.edN||0)+1;blkLink(true);
@@ -56,7 +56,7 @@ function syncTabs(){
   if(ids.length===tabs.length&&ids.every((id,i)=>tabs[i].id===id))return;
   /* tabs opened in another window */
   ids.forEach(id=>{if(tabs.some(t=>t.id===id))return;const txt=store.get('osk-tab-'+id);let raw=null;try{raw=JSON.parse(txt||'null')}catch(e){}if(!raw||!Array.isArray(raw.objs))return;
-    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}/* a copy, as that window says; and a plan already open here cannot be this new tab's */const tw=sy&&sy.twin||!pl.blocks&&planTab(pl.pid);tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null,twin:tw?pl.pid:null});verTake(tabs[tabs.length-1],sy||{})});siteTwins();blkLink();
+    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}/* a copy, as that window says; and a plan already open here cannot be this new tab's */const tw=sy&&sy.twin||!pl.blocks&&planTab(pl.pid);tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null,twin:tw?pl.pid:null});verTake(tabs[tabs.length-1],sy||{});if(picGone(pl))picWant(tabs[tabs.length-1])});siteTwins();blkLink();
   /* tabs closed in another window (only once that window has said so: a tab this window has just opened is not in the list yet) */
   const gone=tabs.filter(t=>!ids.includes(t.id)&&!t.loose&&store.get('osk-tab-'+t.id)==null);let curGone=false;
   gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});if(gone.length)blkLink();

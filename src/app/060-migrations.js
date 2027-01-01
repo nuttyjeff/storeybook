@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='6.1.1',PLAN_V=8,LIB_V=29;
+const APP_VERSION='6.1.1',PLAN_V=8,LIB_V=30;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-26';
@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* the drop-off porch, which shared its key and code with the ramp to a basement and was never in a Library (497-condo-a-parts.js, 1 Jan 2027) */
+  29:(lib,notes)=>{const d=defLib().find(l=>l.code==='OUTPORCH');if(d&&!lib.some(l=>l.code===d.code)){lib.push(clone(d));notes.push('Library updated: drop-off porch')}},
   /* what the features added, all in one step (libAdd, 012-features.js): home fittings and the rest of the condominium work, 26 Dec 2026. A second step is needed once 26 has gone out */
   25:(lib,notes)=>FEAT.lib.forEach(f=>{const add=defLib().filter(d=>f.codes.includes(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length&&f.note)notes.push('Library updated: '+f.note)}),
   /* what a dishwashing room, a bar, a clinic, a gym, a childcare centre and a public counter need (496-room-kit.js, 27 Dec 2026) */
@@ -126,7 +128,7 @@ function normObj(o,seen){
     ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM||n[k]<0&&k!=='a')n[k]=k==='h'&&n.shape!=='beam'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;if(n.glass!=null&&!(n.glass===true&&/^door/.test(n.shape)))delete n.glass;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);if(n.rate<0)n.rate=null;
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
     /* a service riser passes through floors as a core does */if(n.shape==='riser'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;if(typeof n.sys!=='string')delete n.sys}
-    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n))outNorm(n);/* a block on a site (483-site-1-model.js) */if(n.shape==='xblock'&&!blkNorm(n))return null;
+    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n)){wayOld(n);outNorm(n)}/* a block on a site (483-site-1-model.js) */if(n.shape==='xblock'&&!blkNorm(n))return null;
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
     /* audio visual items placed before they moved from IT to Electrical (16 Dec 2026) */if(n.cat==='IT'&&AV_ELEC.test(n.code))n.cat='Electrical';
     if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}

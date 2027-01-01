@@ -24,7 +24,7 @@ function planMet(w,r){const pid=w.pid,t=planTab(pid),kept=meetRead(r.data);if(ke
 const WIN_ID=uid(),sideId=pid=>pid+'~'+WIN_ID;
 const tabWhole=pid=>tabs.some(t=>{const k='osk-tab-'+t.id;return(t===curTab?S:t.S).pid===pid&&t.as==='full'&&!t.mod&&store.get(k)===SYNC_BASE[k]});
 function planSides(st,r,L,say){let nm=r&&r.name;L.sort((a,b)=>a.updated-b.updated).forEach(s=>{const as=(pid,name=s.name)=>Object.assign({},s,{pid,name,data:JSON.stringify(Object.assign(JSON.parse(s.data),{pid,name}))}),pid=s.pid.slice(0,s.pid.lastIndexOf('~'));
-  if(!r||verIn(s.base,verTag(r)))st.put(r=as(pid));else if(verTag(r)!==s.rev&&!verIn(r.base,s.rev)&&!keptSame(meetRead(r.data),meetRead(as(pid).data))){st.put(as(meetId(pid,null),nm=verName(nm)));say.push([s.name,nm])}st.delete(s.pid)})}
+  if(!r||verIn(s.base,verTag(r)))st.put(r=picKeep(as(pid),r));else if(verTag(r)!==s.rev&&!verIn(r.base,s.rev)&&!keptSame(meetRead(r.data),meetRead(as(pid).data))){st.put(picKeep(as(meetId(pid,null),nm=verName(nm)),r));say.push([s.name,nm])}else{/* in it already, but for the picture, maybe */const q=picKeep(r,s);if(q!==r)st.put(r=q)}st.delete(s.pid)})}
 /* a tab that another window has closed since this one last looked */
 const goneTab=t=>{const k='osk-tab-'+t.id;return SYNC_BASE[k]!=null&&store.get(k)==null};
 /* ---- a write that failed, or was not answered ---- while the tab's own copy is good nothing is lost, and the next save tries again. Where that has no room either, the plan is in this window only */
