@@ -670,11 +670,11 @@ html:not(.touch) .snap-row{--gc:8px}.snap-row{display:flex;align-items:center;ju
 .cmp-legend .cl.g{background:#2e9e5b}.cmp-legend .cl.a{background:#e0a008}.cmp-legend .cl.r{background:#d1453b}
 .cmp-legend #cmp-x{border:none;background:transparent;color:var(--ink);cursor:pointer;font-size:14px;margin-left:4px;padding:0 2px;opacity:.7}.cmp-legend #cmp-x:hover{opacity:1}
 .kb-tabs{display:flex;gap:6px;margin:10px 0 12px}.kb-tabs button{border:1px solid transparent;background:var(--fill);padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
-.kb{background:#121519;padding:10px;display:flex;flex-direction:column;gap:6px}
-.kb-row{display:flex;gap:6px}
-.kb-key{flex:1;min-width:0;height:56px;border:1px solid #3a4048;padding:4px 6px;display:flex;flex-direction:column;justify-content:space-between;color:#8b939c;font:600 12px var(--f-ui);overflow:hidden}
+.kb{overflow-x:auto;background:#121519;padding:10px;display:flex;flex-direction:column;gap:6px}
+.kb-row{display:flex;gap:6px;min-width:928px}
+.kb-key{flex:1;min-width:0;height:56px;border:1px solid #3a4048;padding:4px 2px 4px 4px;display:flex;flex-direction:column;justify-content:space-between;color:#8b939c;font:600 12px var(--f-ui);overflow:hidden}
 .kb-key.on{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 18%,#121519);color:#fff}
-.kb-key.on .kb-cap{color:var(--kc)}.kb-act{font-size:11px;font-weight:600;line-height:1.15;color:#fff;white-space:normal}
+.kb-key.on .kb-cap{color:var(--kc)}.kb-act{font-size:10.5px;font-weight:600;line-height:1.1;letter-spacing:-.03em;color:#fff;white-space:normal}
 .kb-legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 2px;font-size:12px;color:var(--muted)}.kb-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .kb-cols{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}.kb-cols h4{margin:8px 0 6px;font-size:13px}
 .kb-cols dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;font-size:13px}.kb-cols dt{font-family:var(--f-mono);font-size:12px;color:var(--ink);white-space:nowrap}.kb-cols dd{margin:0;color:var(--muted)}
@@ -967,7 +967,7 @@ html:not(.touch) .snap-row{--gc:8px}.snap-row{display:flex;align-items:center;ju
     <div class="keys-card"><div class="keys-head"><h3>Keyboard shortcuts</h3><button class="btn icon ghost sm" type="button" data-kclose aria-label="Close">✕</button></div><div id="keys-body"></div></div>
   </div>
 
-  <div class="keys-modal" id="tpl-modal" hidden role="dialog" aria-label="Room template">
+  <div class="keys-modal" id="tpl-modal" hidden role="dialog" aria-labelledby="tpl-title">
     <div class="keys-card prog-card" style="height:auto;max-height:calc(100vh - 48px);max-width:820px"><div class="keys-head prog-head"><h3 id="tpl-title">Room template</h3><span class="muted" id="tpl-sub"></span><span style="flex:1"></span><button class="btn icon ghost sm" type="button" data-tp="close" aria-label="Close">✕</button></div>
       <div class="prog-body" id="tpl-body"></div></div>
   </div>
